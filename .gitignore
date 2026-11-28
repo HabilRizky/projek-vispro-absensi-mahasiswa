@@ -1,0 +1,20 @@
+# Visual Studio & .NET build outputs
+.vs/
+bin/
+obj/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.cache
+
+# LocalDB / Database runtime files
+*.mdf
+*.ldf
+*.ndf
+
+# OS & Editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
