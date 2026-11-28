@@ -111,13 +111,13 @@ dotnet run
 ---
 
 ## 11. Checklist Pekerjaan
-- [ ] Membuat `database/schema.sql` dengan 4 tabel berelasi dan constraint lengkap.
-- [ ] Membuat `database/seed.sql` berisi data contoh untuk pengujian & demo UAS.
-- [ ] Menambahkan `Microsoft.Data.SqlClient` dan membuat `Data/DatabaseHelper.vb`.
-- [ ] Membuat `Helpers/ValidationHelper.vb` dan `Helpers/UiHelper.vb`.
-- [ ] Membuat `Forms/FrmLogin` (fitur bonus login).
-- [ ] Mendesain & mengimplementasikan `Forms/FrmMain` beserta Dashboard Ringkasan.
-- [ ] Menulis `docs/database-schema.md` dan mengintegrasikan seluruh form tim.
+- [x] Membuat `database/schema.sql` dengan 4 tabel berelasi dan constraint lengkap.
+- [x] Membuat `database/seed.sql` berisi data contoh untuk pengujian & demo UAS.
+- [x] Menambahkan `Microsoft.Data.SqlClient` dan membuat `Data/DatabaseHelper.vb`.
+- [x] Membuat `Helpers/ValidationHelper.vb` dan `Helpers/UiHelper.vb`.
+- [x] Membuat `Forms/FrmLogin` (fitur bonus login).
+- [x] Mendesain & mengimplementasikan `Forms/FrmMain` beserta Dashboard Ringkasan.
+- [x] Menulis `docs/database-schema.md` dan menyiapkan integrasi dinamis untuk seluruh form tim.
 
 ---
 
@@ -142,3 +142,4 @@ Lihat panduan lengkap Git di [`docs/GIT_WORKFLOW.md`](../GIT_WORKFLOW.md).
   git push -u origin feature/habil-database-core
   ```
 - **Pull Request:** Buat PR dari `feature/habil-database-core` ke `main` pada repository `https://github.com/HabilRizky/projek-vispro-manajemen-laundry`.
+

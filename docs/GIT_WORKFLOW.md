@@ -89,3 +89,4 @@ git merge origin/main
 - **Jangan** commit folder `bin/`, `obj/`, `.vs/`, atau file `*.user` (sudah diabaikan oleh `.gitignore`).
 - **Jangan** ubah file milik anggota lain tanpa koordinasi terlebih dahulu di grup.
 - Perubahan pada `ManajemenLaundry.vbproj` (seperti penambahan NuGet package `Microsoft.Data.SqlClient`) dikoordinasikan melalui **Habil** agar tidak menimbulkan konflik proyek.
+
