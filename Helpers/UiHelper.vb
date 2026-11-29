@@ -1,33 +1,20 @@
-Imports System.Globalization
-
 ''' <summary>
-''' Utilitas tampilan, palet warna, format Rupiah, DataGridView styling, dan MessageBox standar aplikasi.
+''' Utilitas tampilan, palet warna akademik modern, styling DataGridView, dan MessageBox standar.
 ''' </summary>
 Public NotInheritable Class UiHelper
     Private Sub New()
     End Sub
 
-    ' Palet warna konsisten untuk seluruh Form aplikasi Manajemen Laundry
-    Public Shared ReadOnly PrimaryColor As Color = Color.FromArgb(37, 99, 235)        ' Biru utama (#2563EB)
-    Public Shared ReadOnly SidebarColor As Color = Color.FromArgb(15, 23, 42)         ' Navy gelap (#0F172A)
-    Public Shared ReadOnly SidebarHoverColor As Color = Color.FromArgb(30, 41, 59)    ' Navy sedang (#1E293B)
-    Public Shared ReadOnly SidebarActiveColor As Color = Color.FromArgb(37, 99, 235)  ' Biru aktif
+    Public Shared ReadOnly PrimaryColor As Color = Color.FromArgb(79, 70, 229)        ' Indigo utama (#4F46E5)
+    Public Shared ReadOnly SidebarColor As Color = Color.FromArgb(15, 23, 42)         ' Slate navy (#0F172A)
+    Public Shared ReadOnly SidebarActiveColor As Color = Color.FromArgb(79, 70, 229)  ' Indigo aktif
     Public Shared ReadOnly BackgroundColor As Color = Color.FromArgb(241, 245, 249)   ' Abu terang (#F1F5F9)
-    Public Shared ReadOnly CardBackgroundColor As Color = Color.White
-    Public Shared ReadOnly SuccessColor As Color = Color.FromArgb(22, 163, 74)        ' Hijau (#16A34A)
-    Public Shared ReadOnly WarningColor As Color = Color.FromArgb(217, 119, 6)        ' Amber (#D97706)
-    Public Shared ReadOnly DangerColor As Color = Color.FromArgb(220, 38, 38)         ' Merah (#DC2626)
+    Public Shared ReadOnly SuccessColor As Color = Color.FromArgb(22, 163, 74)        ' Hijau Hadir
+    Public Shared ReadOnly InfoColor As Color = Color.FromArgb(37, 99, 235)           ' Biru Izin
+    Public Shared ReadOnly WarningColor As Color = Color.FromArgb(217, 119, 6)        ' Amber Sakit
+    Public Shared ReadOnly DangerColor As Color = Color.FromArgb(220, 38, 38)         ' Merah Alpa
     Public Shared ReadOnly TextPrimaryColor As Color = Color.FromArgb(15, 23, 42)
     Public Shared ReadOnly TextMutedColor As Color = Color.FromArgb(100, 116, 139)
-
-    Private Shared ReadOnly IdCulture As New CultureInfo("id-ID")
-
-    ''' <summary>
-    ''' Memformat nilai angka ke format mata uang Rupiah (contoh: Rp 25.000).
-    ''' </summary>
-    Public Shared Function FormatRupiah(amount As Decimal) As String
-        Return String.Format(IdCulture, "Rp {0:N0}", amount)
-    End Function
 
     Public Shared Sub ShowInfo(message As String, Optional title As String = "Informasi")
         MessageBox.Show(message, title, MessageBoxButtons.OK, MessageBoxIcon.Information)
@@ -41,9 +28,6 @@ Public NotInheritable Class UiHelper
         MessageBox.Show(message, title, MessageBoxButtons.OK, MessageBoxIcon.Error)
     End Sub
 
-    ''' <summary>
-    ''' Menampilkan dialog konfirmasi sebelum menghapus data.
-    ''' </summary>
     Public Shared Function ConfirmDelete(itemDescription As String) As Boolean
         Dim result As DialogResult = MessageBox.Show(
             $"Apakah Anda yakin ingin menghapus {itemDescription}?" & Environment.NewLine &
@@ -55,9 +39,6 @@ Public NotInheritable Class UiHelper
         Return result = DialogResult.Yes
     End Function
 
-    ''' <summary>
-    ''' Menampilkan dialog konfirmasi umum untuk operasi penting.
-    ''' </summary>
     Public Shared Function ConfirmAction(message As String, Optional title As String = "Konfirmasi") As Boolean
         Dim result As DialogResult = MessageBox.Show(
             message,
@@ -68,9 +49,6 @@ Public NotInheritable Class UiHelper
         Return result = DialogResult.Yes
     End Function
 
-    ''' <summary>
-    ''' Menerapkan gaya tampilan modern dan konsisten pada kontrol DataGridView.
-    ''' </summary>
     Public Shared Sub StyleDataGridView(dgv As DataGridView)
         If dgv Is Nothing Then Return
 
@@ -100,10 +78,23 @@ Public NotInheritable Class UiHelper
         dgv.DefaultCellStyle.Font = New Font("Segoe UI", 9.5F, FontStyle.Regular)
         dgv.DefaultCellStyle.ForeColor = TextPrimaryColor
         dgv.DefaultCellStyle.BackColor = Color.White
-        dgv.DefaultCellStyle.SelectionBackColor = Color.FromArgb(219, 234, 254)
+        dgv.DefaultCellStyle.SelectionBackColor = Color.FromArgb(224, 231, 255)
         dgv.DefaultCellStyle.SelectionForeColor = TextPrimaryColor
         dgv.DefaultCellStyle.Padding = New Padding(8, 0, 8, 0)
 
         dgv.AlternatingRowsDefaultCellStyle.BackColor = Color.FromArgb(248, 250, 252)
+
+        AddHandler dgv.CellFormatting, Sub(s, e)
+                                           If e.Value Is Nothing OrElse IsDBNull(e.Value) Then Return
+                                           Dim fmt As String = dgv.Columns(e.ColumnIndex).DefaultCellStyle.Format
+                                           If String.Equals(fmt, "dd/MM/yyyy", StringComparison.OrdinalIgnoreCase) AndAlso TypeOf e.Value Is String Then
+                                               Dim parsed As DateTime
+                                               If DateTime.TryParse(DirectCast(e.Value, String), parsed) Then
+                                                   e.Value = parsed.ToString("dd/MM/yyyy")
+                                                   e.FormattingApplied = True
+                                               End If
+                                           End If
+                                       End Sub
     End Sub
 End Class
+

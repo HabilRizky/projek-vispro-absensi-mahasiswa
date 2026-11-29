@@ -18,18 +18,19 @@ Partial Class FrmLogin
     <System.Diagnostics.DebuggerStepThrough()>
     Private Sub InitializeComponent()
         Me.pnlBanner = New System.Windows.Forms.Panel()
-        Me.lblAppTitle = New System.Windows.Forms.Label()
         Me.lblAppSubtitle = New System.Windows.Forms.Label()
+        Me.lblAppTitle = New System.Windows.Forms.Label()
         Me.lblUsername = New System.Windows.Forms.Label()
         Me.txtUsername = New System.Windows.Forms.TextBox()
         Me.lblPassword = New System.Windows.Forms.Label()
         Me.txtPassword = New System.Windows.Forms.TextBox()
         Me.chkShowPassword = New System.Windows.Forms.CheckBox()
         Me.btnLogin = New System.Windows.Forms.Button()
+        Me.btnDaftarAkun = New System.Windows.Forms.Button()
         Me.btnKeluar = New System.Windows.Forms.Button()
+        Me.lblDemoHint = New System.Windows.Forms.Label()
         Me.lblDbStatus = New System.Windows.Forms.Label()
         Me.btnInitDb = New System.Windows.Forms.Button()
-        Me.lblDemoHint = New System.Windows.Forms.Label()
         Me.pnlBanner.SuspendLayout()
         Me.SuspendLayout()
         '
@@ -51,9 +52,9 @@ Partial Class FrmLogin
         Me.lblAppTitle.ForeColor = System.Drawing.Color.White
         Me.lblAppTitle.Location = New System.Drawing.Point(24, 20)
         Me.lblAppTitle.Name = "lblAppTitle"
-        Me.lblAppTitle.Size = New System.Drawing.Size(294, 25)
+        Me.lblAppTitle.Size = New System.Drawing.Size(296, 25)
         Me.lblAppTitle.TabIndex = 0
-        Me.lblAppTitle.Text = "SISTEM MANAJEMEN LAUNDRY"
+        Me.lblAppTitle.Text = "SISTEM ABSENSI MAHASISWA"
         '
         'lblAppSubtitle
         '
@@ -62,9 +63,9 @@ Partial Class FrmLogin
         Me.lblAppSubtitle.ForeColor = System.Drawing.Color.FromArgb(148, 163, 184)
         Me.lblAppSubtitle.Location = New System.Drawing.Point(25, 52)
         Me.lblAppSubtitle.Name = "lblAppSubtitle"
-        Me.lblAppSubtitle.Size = New System.Drawing.Size(232, 17)
+        Me.lblAppSubtitle.Size = New System.Drawing.Size(276, 17)
         Me.lblAppSubtitle.TabIndex = 1
-        Me.lblAppSubtitle.Text = "Silakan login untuk mengakses aplikasi"
+        Me.lblAppSubtitle.Text = "Masuk untuk mengelola kehadiran perkuliahan"
         '
         'lblUsername
         '
@@ -121,7 +122,7 @@ Partial Class FrmLogin
         '
         'btnLogin
         '
-        Me.btnLogin.BackColor = System.Drawing.Color.FromArgb(37, 99, 235)
+        Me.btnLogin.BackColor = System.Drawing.Color.FromArgb(79, 70, 229)
         Me.btnLogin.Cursor = System.Windows.Forms.Cursors.Hand
         Me.btnLogin.FlatAppearance.BorderSize = 0
         Me.btnLogin.FlatStyle = System.Windows.Forms.FlatStyle.Flat
@@ -129,10 +130,25 @@ Partial Class FrmLogin
         Me.btnLogin.ForeColor = System.Drawing.Color.White
         Me.btnLogin.Location = New System.Drawing.Point(28, 270)
         Me.btnLogin.Name = "btnLogin"
-        Me.btnLogin.Size = New System.Drawing.Size(268, 38)
+        Me.btnLogin.Size = New System.Drawing.Size(148, 38)
         Me.btnLogin.TabIndex = 6
         Me.btnLogin.Text = "Masuk"
         Me.btnLogin.UseVisualStyleBackColor = False
+        '
+        'btnDaftarAkun
+        '
+        Me.btnDaftarAkun.BackColor = System.Drawing.Color.FromArgb(22, 163, 74)
+        Me.btnDaftarAkun.Cursor = System.Windows.Forms.Cursors.Hand
+        Me.btnDaftarAkun.FlatAppearance.BorderSize = 0
+        Me.btnDaftarAkun.FlatStyle = System.Windows.Forms.FlatStyle.Flat
+        Me.btnDaftarAkun.Font = New System.Drawing.Font("Segoe UI", 10.0!, System.Drawing.FontStyle.Bold)
+        Me.btnDaftarAkun.ForeColor = System.Drawing.Color.White
+        Me.btnDaftarAkun.Location = New System.Drawing.Point(186, 270)
+        Me.btnDaftarAkun.Name = "btnDaftarAkun"
+        Me.btnDaftarAkun.Size = New System.Drawing.Size(130, 38)
+        Me.btnDaftarAkun.TabIndex = 7
+        Me.btnDaftarAkun.Text = "Daftar Akun"
+        Me.btnDaftarAkun.UseVisualStyleBackColor = False
         '
         'btnKeluar
         '
@@ -142,10 +158,10 @@ Partial Class FrmLogin
         Me.btnKeluar.FlatStyle = System.Windows.Forms.FlatStyle.Flat
         Me.btnKeluar.Font = New System.Drawing.Font("Segoe UI", 10.0!, System.Drawing.FontStyle.Bold)
         Me.btnKeluar.ForeColor = System.Drawing.Color.FromArgb(51, 65, 85)
-        Me.btnKeluar.Location = New System.Drawing.Point(306, 270)
+        Me.btnKeluar.Location = New System.Drawing.Point(326, 270)
         Me.btnKeluar.Name = "btnKeluar"
-        Me.btnKeluar.Size = New System.Drawing.Size(110, 38)
-        Me.btnKeluar.TabIndex = 7
+        Me.btnKeluar.Size = New System.Drawing.Size(90, 38)
+        Me.btnKeluar.TabIndex = 8
         Me.btnKeluar.Text = "Keluar"
         Me.btnKeluar.UseVisualStyleBackColor = False
         '
@@ -157,8 +173,8 @@ Partial Class FrmLogin
         Me.lblDemoHint.Location = New System.Drawing.Point(28, 322)
         Me.lblDemoHint.Name = "lblDemoHint"
         Me.lblDemoHint.Size = New System.Drawing.Size(291, 15)
-        Me.lblDemoHint.TabIndex = 8
-        Me.lblDemoHint.Text = "Akun demo: admin / admin123  atau  kasir / kasir123"
+        Me.lblDemoHint.TabIndex = 9
+        Me.lblDemoHint.Text = "Akun demo: admin / admin123  atau  dosen / dosen123"
         '
         'lblDbStatus
         '
@@ -168,7 +184,7 @@ Partial Class FrmLogin
         Me.lblDbStatus.Location = New System.Drawing.Point(28, 354)
         Me.lblDbStatus.Name = "lblDbStatus"
         Me.lblDbStatus.Size = New System.Drawing.Size(185, 15)
-        Me.lblDbStatus.TabIndex = 9
+        Me.lblDbStatus.TabIndex = 10
         Me.lblDbStatus.Text = "Status DB: Memeriksa koneksi..."
         '
         'btnInitDb
@@ -177,11 +193,10 @@ Partial Class FrmLogin
         Me.btnInitDb.Cursor = System.Windows.Forms.Cursors.Hand
         Me.btnInitDb.FlatStyle = System.Windows.Forms.FlatStyle.Flat
         Me.btnInitDb.Font = New System.Drawing.Font("Segoe UI", 8.25!)
-        Me.btnInitDb.ForeColor = System.Drawing.Color.FromArgb(30, 41, 59)
         Me.btnInitDb.Location = New System.Drawing.Point(306, 347)
         Me.btnInitDb.Name = "btnInitDb"
         Me.btnInitDb.Size = New System.Drawing.Size(110, 28)
-        Me.btnInitDb.TabIndex = 10
+        Me.btnInitDb.TabIndex = 11
         Me.btnInitDb.Text = "Inisialisasi DB"
         Me.btnInitDb.UseVisualStyleBackColor = False
         '
@@ -196,6 +211,7 @@ Partial Class FrmLogin
         Me.Controls.Add(Me.lblDbStatus)
         Me.Controls.Add(Me.lblDemoHint)
         Me.Controls.Add(Me.btnKeluar)
+        Me.Controls.Add(Me.btnDaftarAkun)
         Me.Controls.Add(Me.btnLogin)
         Me.Controls.Add(Me.chkShowPassword)
         Me.Controls.Add(Me.txtPassword)
@@ -208,7 +224,7 @@ Partial Class FrmLogin
         Me.MinimizeBox = False
         Me.Name = "FrmLogin"
         Me.StartPosition = System.Windows.Forms.FormStartPosition.CenterScreen
-        Me.Text = "Login — Sistem Manajemen Laundry"
+        Me.Text = "Login — Sistem Absensi Mahasiswa"
         Me.pnlBanner.ResumeLayout(False)
         Me.pnlBanner.PerformLayout()
         Me.ResumeLayout(False)
@@ -224,8 +240,10 @@ Partial Class FrmLogin
     Friend WithEvents txtPassword As TextBox
     Friend WithEvents chkShowPassword As CheckBox
     Friend WithEvents btnLogin As Button
+    Friend WithEvents btnDaftarAkun As Button
     Friend WithEvents btnKeluar As Button
+    Friend WithEvents lblDemoHint As Label
     Friend WithEvents lblDbStatus As Label
     Friend WithEvents btnInitDb As Button
-    Friend WithEvents lblDemoHint As Label
 End Class
+

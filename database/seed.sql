@@ -1,96 +1,115 @@
 -- ============================================================================
--- Sistem Manajemen Laundry - Data Contoh Awal (Seed Data)
--- Disusun oleh: Habil (Database Architect, Core Infrastructure & Main Shell)
+-- Sistem Absensi Mahasiswa - Data Contoh Awal (Seed Data)
 -- Aman dijalankan berulang kali (Idempotent)
 -- ============================================================================
 
-USE ManajemenLaundryDB;
+USE AbsensiMahasiswaDB;
 GO
 
--- 1. Seed Users (Akun Demo Login)
+-- 1. Seed Users
 IF NOT EXISTS (SELECT 1 FROM dbo.Users WHERE Username = N'admin')
     INSERT INTO dbo.Users (Username, Password, NamaLengkap, Role)
-    VALUES (N'admin', N'admin123', N'Habil Rizky (Admin)', N'Admin');
+    VALUES (N'admin', N'admin123', N'Habil Rizky', N'Admin');
 
-IF NOT EXISTS (SELECT 1 FROM dbo.Users WHERE Username = N'kasir')
+IF NOT EXISTS (SELECT 1 FROM dbo.Users WHERE Username = N'dosen')
     INSERT INTO dbo.Users (Username, Password, NamaLengkap, Role)
-    VALUES (N'kasir', N'kasir123', N'Petugas Kasir Laundry', N'Kasir');
+    VALUES (N'dosen', N'dosen123', N'Dr. Hendra Wijaya, M.Kom', N'Dosen');
 GO
 
--- 2. Seed Pelanggan (5 Data Contoh)
-IF NOT EXISTS (SELECT 1 FROM dbo.Pelanggan WHERE NoHp = N'081234567801')
-    INSERT INTO dbo.Pelanggan (Nama, NoHp, Alamat, TanggalDaftar)
-    VALUES (N'Budi Santoso', N'081234567801', N'Jl. Merdeka No. 12, Jakarta', DATEADD(DAY, -14, GETDATE()));
+-- 2. Seed Mahasiswa (6 Data Contoh)
+IF NOT EXISTS (SELECT 1 FROM dbo.Mahasiswa WHERE Nim = N'230101001')
+    INSERT INTO dbo.Mahasiswa (Nim, Nama, ProgramStudi, Angkatan, Email, NoHp)
+    VALUES (N'230101001', N'Habil Rizky', N'Teknik Informatika', 2023, N'habil.rizky@kampus.ac.id', N'081234560001');
 
-IF NOT EXISTS (SELECT 1 FROM dbo.Pelanggan WHERE NoHp = N'081234567802')
-    INSERT INTO dbo.Pelanggan (Nama, NoHp, Alamat, TanggalDaftar)
-    VALUES (N'Siti Rahmawati', N'081234567802', N'Jl. Sudirman No. 45, Jakarta', DATEADD(DAY, -10, GETDATE()));
+IF NOT EXISTS (SELECT 1 FROM dbo.Mahasiswa WHERE Nim = N'230101002')
+    INSERT INTO dbo.Mahasiswa (Nim, Nama, ProgramStudi, Angkatan, Email, NoHp)
+    VALUES (N'230101002', N'Annisa Putri', N'Teknik Informatika', 2023, N'annisa.putri@kampus.ac.id', N'081234560002');
 
-IF NOT EXISTS (SELECT 1 FROM dbo.Pelanggan WHERE NoHp = N'081234567803')
-    INSERT INTO dbo.Pelanggan (Nama, NoHp, Alamat, TanggalDaftar)
-    VALUES (N'Andi Wijaya', N'081234567803', N'Jl. Diponegoro No. 8, Bandung', DATEADD(DAY, -7, GETDATE()));
+IF NOT EXISTS (SELECT 1 FROM dbo.Mahasiswa WHERE Nim = N'230101003')
+    INSERT INTO dbo.Mahasiswa (Nim, Nama, ProgramStudi, Angkatan, Email, NoHp)
+    VALUES (N'230101003', N'Sultan Pratama', N'Sistem Informasi', 2023, N'sultan.pratama@kampus.ac.id', N'081234560003');
 
-IF NOT EXISTS (SELECT 1 FROM dbo.Pelanggan WHERE NoHp = N'081234567804')
-    INSERT INTO dbo.Pelanggan (Nama, NoHp, Alamat, TanggalDaftar)
-    VALUES (N'Dewi Lestari', N'081234567804', N'Jl. Ahmad Yani No. 21, Depok', DATEADD(DAY, -5, GETDATE()));
+IF NOT EXISTS (SELECT 1 FROM dbo.Mahasiswa WHERE Nim = N'230101004')
+    INSERT INTO dbo.Mahasiswa (Nim, Nama, ProgramStudi, Angkatan, Email, NoHp)
+    VALUES (N'230101004', N'Tiwy Rahmadani', N'Sistem Informasi', 2023, N'tiwy.rahmadani@kampus.ac.id', N'081234560004');
 
-IF NOT EXISTS (SELECT 1 FROM dbo.Pelanggan WHERE NoHp = N'081234567805')
-    INSERT INTO dbo.Pelanggan (Nama, NoHp, Alamat, TanggalDaftar)
-    VALUES (N'Rizky Pratama', N'081234567805', N'Jl. Gatot Subroto No. 33, Bekasi', DATEADD(DAY, -2, GETDATE()));
+IF NOT EXISTS (SELECT 1 FROM dbo.Mahasiswa WHERE Nim = N'240101005')
+    INSERT INTO dbo.Mahasiswa (Nim, Nama, ProgramStudi, Angkatan, Email, NoHp)
+    VALUES (N'240101005', N'Raka Saputra', N'Teknik Informatika', 2024, N'raka.saputra@kampus.ac.id', N'081234560005');
+
+IF NOT EXISTS (SELECT 1 FROM dbo.Mahasiswa WHERE Nim = N'240101006')
+    INSERT INTO dbo.Mahasiswa (Nim, Nama, ProgramStudi, Angkatan, Email, NoHp)
+    VALUES (N'240101006', N'Nadia Kusuma', N'Ilmu Komputer', 2024, N'nadia.kusuma@kampus.ac.id', N'081234560006');
 GO
 
--- 3. Seed Layanan (5 Paket Layanan Laundry)
-IF NOT EXISTS (SELECT 1 FROM dbo.Layanan WHERE NamaLayanan = N'Cuci Kering')
-    INSERT INTO dbo.Layanan (NamaLayanan, Satuan, HargaPerSatuan, EstimasiHari, Deskripsi)
-    VALUES (N'Cuci Kering', N'Kg', 6000.00, 2, N'Cuci bersih dan kering lipat rapi tanpa setrika');
+-- 3. Seed MataKuliah (5 Mata Kuliah Contoh)
+IF NOT EXISTS (SELECT 1 FROM dbo.MataKuliah WHERE KodeMk = N'IF301')
+    INSERT INTO dbo.MataKuliah (KodeMk, NamaMk, Sks, Semester, DosenPengampu)
+    VALUES (N'IF301', N'Pemrograman Visual', 3, 5, N'Dr. Hendra Wijaya, M.Kom');
 
-IF NOT EXISTS (SELECT 1 FROM dbo.Layanan WHERE NamaLayanan = N'Cuci Setrika')
-    INSERT INTO dbo.Layanan (NamaLayanan, Satuan, HargaPerSatuan, EstimasiHari, Deskripsi)
-    VALUES (N'Cuci Setrika', N'Kg', 8000.00, 2, N'Cuci bersih, pengeringan, setrika uap, dan parfum');
+IF NOT EXISTS (SELECT 1 FROM dbo.MataKuliah WHERE KodeMk = N'IF302')
+    INSERT INTO dbo.MataKuliah (KodeMk, NamaMk, Sks, Semester, DosenPengampu)
+    VALUES (N'IF302', N'Basis Data Lanjut', 3, 5, N'Rina Marlina, M.T');
 
-IF NOT EXISTS (SELECT 1 FROM dbo.Layanan WHERE NamaLayanan = N'Setrika Saja')
-    INSERT INTO dbo.Layanan (NamaLayanan, Satuan, HargaPerSatuan, EstimasiHari, Deskripsi)
-    VALUES (N'Setrika Saja', N'Kg', 5000.00, 1, N'Layanan setrika uap rapi dengan pewangi pilihan');
+IF NOT EXISTS (SELECT 1 FROM dbo.MataKuliah WHERE KodeMk = N'SI303')
+    INSERT INTO dbo.MataKuliah (KodeMk, NamaMk, Sks, Semester, DosenPengampu)
+    VALUES (N'SI303', N'Rekayasa Perangkat Lunak', 3, 5, N'Bambang Santoso, M.Kom');
 
-IF NOT EXISTS (SELECT 1 FROM dbo.Layanan WHERE NamaLayanan = N'Cuci Express')
-    INSERT INTO dbo.Layanan (NamaLayanan, Satuan, HargaPerSatuan, EstimasiHari, Deskripsi)
-    VALUES (N'Cuci Express', N'Kg', 15000.00, 1, N'Layanan kilat cuci setrika selesai dalam 1 hari');
+IF NOT EXISTS (SELECT 1 FROM dbo.MataKuliah WHERE KodeMk = N'IF204')
+    INSERT INTO dbo.MataKuliah (KodeMk, NamaMk, Sks, Semester, DosenPengampu)
+    VALUES (N'IF204', N'Struktur Data & Algoritma', 4, 3, N'Dian Anggraini, M.Cs');
 
-IF NOT EXISTS (SELECT 1 FROM dbo.Layanan WHERE NamaLayanan = N'Cuci Bed Cover')
-    INSERT INTO dbo.Layanan (NamaLayanan, Satuan, HargaPerSatuan, EstimasiHari, Deskripsi)
-    VALUES (N'Cuci Bed Cover', N'Pcs', 25000.00, 3, N'Cuci khusus bed cover ukuran standar hingga king');
+IF NOT EXISTS (SELECT 1 FROM dbo.MataKuliah WHERE KodeMk = N'SI205')
+    INSERT INTO dbo.MataKuliah (KodeMk, NamaMk, Sks, Semester, DosenPengampu)
+    VALUES (N'SI205', N'Jaringan Komputer', 3, 4, N'Fajar Nugroho, M.T');
 GO
 
--- 4. Seed Pesanan (5 Transaksi dengan Variasi Status)
-DECLARE @IdBudi  INT = (SELECT IdPelanggan FROM dbo.Pelanggan WHERE NoHp = N'081234567801');
-DECLARE @IdSiti  INT = (SELECT IdPelanggan FROM dbo.Pelanggan WHERE NoHp = N'081234567802');
-DECLARE @IdAndi  INT = (SELECT IdPelanggan FROM dbo.Pelanggan WHERE NoHp = N'081234567803');
-DECLARE @IdDewi  INT = (SELECT IdPelanggan FROM dbo.Pelanggan WHERE NoHp = N'081234567804');
-DECLARE @IdRizky INT = (SELECT IdPelanggan FROM dbo.Pelanggan WHERE NoHp = N'081234567805');
+-- 4. Seed Absensi (8 Catatan Kehadiran Lintas Status)
+DECLARE @M1 INT = (SELECT IdMahasiswa FROM dbo.Mahasiswa WHERE Nim = N'230101001');
+DECLARE @M2 INT = (SELECT IdMahasiswa FROM dbo.Mahasiswa WHERE Nim = N'230101002');
+DECLARE @M3 INT = (SELECT IdMahasiswa FROM dbo.Mahasiswa WHERE Nim = N'230101003');
+DECLARE @M4 INT = (SELECT IdMahasiswa FROM dbo.Mahasiswa WHERE Nim = N'230101004');
+DECLARE @M5 INT = (SELECT IdMahasiswa FROM dbo.Mahasiswa WHERE Nim = N'240101005');
+DECLARE @M6 INT = (SELECT IdMahasiswa FROM dbo.Mahasiswa WHERE Nim = N'240101006');
 
-DECLARE @LynCuciKering  INT = (SELECT IdLayanan FROM dbo.Layanan WHERE NamaLayanan = N'Cuci Kering');
-DECLARE @LynCuciSetrika INT = (SELECT IdLayanan FROM dbo.Layanan WHERE NamaLayanan = N'Cuci Setrika');
-DECLARE @LynSetrika     INT = (SELECT IdLayanan FROM dbo.Layanan WHERE NamaLayanan = N'Setrika Saja');
-DECLARE @LynExpress     INT = (SELECT IdLayanan FROM dbo.Layanan WHERE NamaLayanan = N'Cuci Express');
-DECLARE @LynBedCover    INT = (SELECT IdLayanan FROM dbo.Layanan WHERE NamaLayanan = N'Cuci Bed Cover');
+DECLARE @MK1 INT = (SELECT IdMataKuliah FROM dbo.MataKuliah WHERE KodeMk = N'IF301');
+DECLARE @MK2 INT = (SELECT IdMataKuliah FROM dbo.MataKuliah WHERE KodeMk = N'IF302');
+DECLARE @MK3 INT = (SELECT IdMataKuliah FROM dbo.MataKuliah WHERE KodeMk = N'SI303');
 
-IF NOT EXISTS (SELECT 1 FROM dbo.Pesanan WHERE KodePesanan = N'LDR-20261124-001')
-    INSERT INTO dbo.Pesanan (KodePesanan, IdPelanggan, IdLayanan, BeratJumlah, TotalHarga, TanggalMasuk, EstimasiSelesai, StatusPengerjaan, Catatan)
-    VALUES (N'LDR-20261124-001', @IdBudi, @LynCuciSetrika, 3.50, 28000.00, DATEADD(DAY, -4, GETDATE()), DATEADD(DAY, -2, GETDATE()), N'Diambil', N'Pisahkan pakaian putih');
+DECLARE @TglHariIni DATE = CAST(GETDATE() AS DATE);
+DECLARE @TglKemarin DATE = DATEADD(DAY, -1, @TglHariIni);
+DECLARE @Tgl2Hari   DATE = DATEADD(DAY, -2, @TglHariIni);
 
-IF NOT EXISTS (SELECT 1 FROM dbo.Pesanan WHERE KodePesanan = N'LDR-20261125-002')
-    INSERT INTO dbo.Pesanan (KodePesanan, IdPelanggan, IdLayanan, BeratJumlah, TotalHarga, TanggalMasuk, EstimasiSelesai, StatusPengerjaan, Catatan)
-    VALUES (N'LDR-20261125-002', @IdSiti, @LynBedCover, 2.00, 50000.00, DATEADD(DAY, -3, GETDATE()), GETDATE(), N'Selesai', N'Parfum lavender');
+IF NOT EXISTS (SELECT 1 FROM dbo.Absensi WHERE IdMahasiswa = @M1 AND IdMataKuliah = @MK1 AND Tanggal = @TglHariIni)
+    INSERT INTO dbo.Absensi (IdMahasiswa, IdMataKuliah, Tanggal, PertemuanKe, StatusKehadiran, Keterangan)
+    VALUES (@M1, @MK1, @TglHariIni, 14, N'Hadir', N'Tepat waktu');
 
-IF NOT EXISTS (SELECT 1 FROM dbo.Pesanan WHERE KodePesanan = N'LDR-20261126-003')
-    INSERT INTO dbo.Pesanan (KodePesanan, IdPelanggan, IdLayanan, BeratJumlah, TotalHarga, TanggalMasuk, EstimasiSelesai, StatusPengerjaan, Catatan)
-    VALUES (N'LDR-20261126-003', @IdAndi, @LynCuciKering, 4.00, 24000.00, DATEADD(DAY, -2, GETDATE()), GETDATE(), N'Proses', N'Tanpa pelembut');
+IF NOT EXISTS (SELECT 1 FROM dbo.Absensi WHERE IdMahasiswa = @M2 AND IdMataKuliah = @MK1 AND Tanggal = @TglHariIni)
+    INSERT INTO dbo.Absensi (IdMahasiswa, IdMataKuliah, Tanggal, PertemuanKe, StatusKehadiran, Keterangan)
+    VALUES (@M2, @MK1, @TglHariIni, 14, N'Hadir', N'Aktif diskusi');
 
-IF NOT EXISTS (SELECT 1 FROM dbo.Pesanan WHERE KodePesanan = N'LDR-20261127-004')
-    INSERT INTO dbo.Pesanan (KodePesanan, IdPelanggan, IdLayanan, BeratJumlah, TotalHarga, TanggalMasuk, EstimasiSelesai, StatusPengerjaan, Catatan)
-    VALUES (N'LDR-20261127-004', @IdDewi, @LynExpress, 2.50, 37500.00, DATEADD(DAY, -1, GETDATE()), GETDATE(), N'Proses', N'Ambil sore jam 17.00');
+IF NOT EXISTS (SELECT 1 FROM dbo.Absensi WHERE IdMahasiswa = @M3 AND IdMataKuliah = @MK1 AND Tanggal = @TglHariIni)
+    INSERT INTO dbo.Absensi (IdMahasiswa, IdMataKuliah, Tanggal, PertemuanKe, StatusKehadiran, Keterangan)
+    VALUES (@M3, @MK1, @TglHariIni, 14, N'Izin', N'Izin kegiatan himpunan');
 
-IF NOT EXISTS (SELECT 1 FROM dbo.Pesanan WHERE KodePesanan = N'LDR-20261128-005')
-    INSERT INTO dbo.Pesanan (KodePesanan, IdPelanggan, IdLayanan, BeratJumlah, TotalHarga, TanggalMasuk, EstimasiSelesai, StatusPengerjaan, Catatan)
-    VALUES (N'LDR-20261128-005', @IdRizky, @LynSetrika, 3.00, 15000.00, GETDATE(), DATEADD(DAY, 1, GETDATE()), N'Antre', N'Kemeja kerja digantung');
+IF NOT EXISTS (SELECT 1 FROM dbo.Absensi WHERE IdMahasiswa = @M4 AND IdMataKuliah = @MK1 AND Tanggal = @TglHariIni)
+    INSERT INTO dbo.Absensi (IdMahasiswa, IdMataKuliah, Tanggal, PertemuanKe, StatusKehadiran, Keterangan)
+    VALUES (@M4, @MK1, @TglHariIni, 14, N'Hadir', N'Tepat waktu');
+
+IF NOT EXISTS (SELECT 1 FROM dbo.Absensi WHERE IdMahasiswa = @M5 AND IdMataKuliah = @MK2 AND Tanggal = @TglKemarin)
+    INSERT INTO dbo.Absensi (IdMahasiswa, IdMataKuliah, Tanggal, PertemuanKe, StatusKehadiran, Keterangan)
+    VALUES (@M5, @MK2, @TglKemarin, 13, N'Sakit', N'Surat dokter terlampir');
+
+IF NOT EXISTS (SELECT 1 FROM dbo.Absensi WHERE IdMahasiswa = @M6 AND IdMataKuliah = @MK2 AND Tanggal = @TglKemarin)
+    INSERT INTO dbo.Absensi (IdMahasiswa, IdMataKuliah, Tanggal, PertemuanKe, StatusKehadiran, Keterangan)
+    VALUES (@M6, @MK2, @TglKemarin, 13, N'Alpa', N'Tanpa keterangan');
+
+IF NOT EXISTS (SELECT 1 FROM dbo.Absensi WHERE IdMahasiswa = @M1 AND IdMataKuliah = @MK3 AND Tanggal = @Tgl2Hari)
+    INSERT INTO dbo.Absensi (IdMahasiswa, IdMataKuliah, Tanggal, PertemuanKe, StatusKehadiran, Keterangan)
+    VALUES (@M1, @MK3, @Tgl2Hari, 12, N'Hadir', N'Presentasi kelompok');
+
+IF NOT EXISTS (SELECT 1 FROM dbo.Absensi WHERE IdMahasiswa = @M2 AND IdMataKuliah = @MK3 AND Tanggal = @Tgl2Hari)
+    INSERT INTO dbo.Absensi (IdMahasiswa, IdMataKuliah, Tanggal, PertemuanKe, StatusKehadiran, Keterangan)
+    VALUES (@M2, @MK3, @Tgl2Hari, 12, N'Hadir', N'Presentasi kelompok');
 GO
+

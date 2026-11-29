@@ -19,9 +19,9 @@ Partial Class FrmMain
     Private Sub InitializeComponent()
         Me.pnlSidebar = New System.Windows.Forms.Panel()
         Me.btnLogout = New System.Windows.Forms.Button()
-        Me.btnNavPesanan = New System.Windows.Forms.Button()
-        Me.btnNavLayanan = New System.Windows.Forms.Button()
-        Me.btnNavPelanggan = New System.Windows.Forms.Button()
+        Me.btnNavAbsensi = New System.Windows.Forms.Button()
+        Me.btnNavMataKuliah = New System.Windows.Forms.Button()
+        Me.btnNavMahasiswa = New System.Windows.Forms.Button()
         Me.btnNavDashboard = New System.Windows.Forms.Button()
         Me.pnlBrand = New System.Windows.Forms.Panel()
         Me.lblBrandSub = New System.Windows.Forms.Label()
@@ -33,49 +33,49 @@ Partial Class FrmMain
         Me.pnlContent = New System.Windows.Forms.Panel()
         Me.pnlDashboard = New System.Windows.Forms.Panel()
         Me.pnlGridContainer = New System.Windows.Forms.Panel()
-        Me.dgvPesananTerbaru = New System.Windows.Forms.DataGridView()
+        Me.dgvAbsensiTerbaru = New System.Windows.Forms.DataGridView()
         Me.pnlGridHeader = New System.Windows.Forms.Panel()
         Me.btnRefreshDashboard = New System.Windows.Forms.Button()
         Me.lblRecentTitle = New System.Windows.Forms.Label()
         Me.tlpSummaryCards = New System.Windows.Forms.TableLayoutPanel()
-        Me.pnlCardPelanggan = New System.Windows.Forms.Panel()
-        Me.lblTotalPelanggan = New System.Windows.Forms.Label()
-        Me.lblCapPelanggan = New System.Windows.Forms.Label()
-        Me.pnlAccentPelanggan = New System.Windows.Forms.Panel()
-        Me.pnlCardAktif = New System.Windows.Forms.Panel()
-        Me.lblPesananAktif = New System.Windows.Forms.Label()
-        Me.lblCapAktif = New System.Windows.Forms.Label()
-        Me.pnlAccentAktif = New System.Windows.Forms.Panel()
-        Me.pnlCardSelesai = New System.Windows.Forms.Panel()
-        Me.lblPesananSelesai = New System.Windows.Forms.Label()
-        Me.lblCapSelesai = New System.Windows.Forms.Label()
-        Me.pnlAccentSelesai = New System.Windows.Forms.Panel()
-        Me.pnlCardPendapatan = New System.Windows.Forms.Panel()
-        Me.lblTotalPendapatan = New System.Windows.Forms.Label()
-        Me.lblCapPendapatan = New System.Windows.Forms.Label()
-        Me.pnlAccentPendapatan = New System.Windows.Forms.Panel()
+        Me.pnlCardMhs = New System.Windows.Forms.Panel()
+        Me.lblTotalMhs = New System.Windows.Forms.Label()
+        Me.lblCapMhs = New System.Windows.Forms.Label()
+        Me.pnlAccentMhs = New System.Windows.Forms.Panel()
+        Me.pnlCardMk = New System.Windows.Forms.Panel()
+        Me.lblTotalMk = New System.Windows.Forms.Label()
+        Me.lblCapMk = New System.Windows.Forms.Label()
+        Me.pnlAccentMk = New System.Windows.Forms.Panel()
+        Me.pnlCardHadir = New System.Windows.Forms.Panel()
+        Me.lblTotalHadir = New System.Windows.Forms.Label()
+        Me.lblCapHadir = New System.Windows.Forms.Label()
+        Me.pnlAccentHadir = New System.Windows.Forms.Panel()
+        Me.pnlCardPersen = New System.Windows.Forms.Panel()
+        Me.lblPersenHadir = New System.Windows.Forms.Label()
+        Me.lblCapPersen = New System.Windows.Forms.Label()
+        Me.pnlAccentPersen = New System.Windows.Forms.Panel()
         Me.pnlSidebar.SuspendLayout()
         Me.pnlBrand.SuspendLayout()
         Me.pnlHeader.SuspendLayout()
         Me.pnlContent.SuspendLayout()
         Me.pnlDashboard.SuspendLayout()
         Me.pnlGridContainer.SuspendLayout()
-        CType(Me.dgvPesananTerbaru, System.ComponentModel.ISupportInitialize).BeginInit()
+        CType(Me.dgvAbsensiTerbaru, System.ComponentModel.ISupportInitialize).BeginInit()
         Me.pnlGridHeader.SuspendLayout()
         Me.tlpSummaryCards.SuspendLayout()
-        Me.pnlCardPelanggan.SuspendLayout()
-        Me.pnlCardAktif.SuspendLayout()
-        Me.pnlCardSelesai.SuspendLayout()
-        Me.pnlCardPendapatan.SuspendLayout()
+        Me.pnlCardMhs.SuspendLayout()
+        Me.pnlCardMk.SuspendLayout()
+        Me.pnlCardHadir.SuspendLayout()
+        Me.pnlCardPersen.SuspendLayout()
         Me.SuspendLayout()
         '
         'pnlSidebar
         '
         Me.pnlSidebar.BackColor = System.Drawing.Color.FromArgb(15, 23, 42)
         Me.pnlSidebar.Controls.Add(Me.btnLogout)
-        Me.pnlSidebar.Controls.Add(Me.btnNavPesanan)
-        Me.pnlSidebar.Controls.Add(Me.btnNavLayanan)
-        Me.pnlSidebar.Controls.Add(Me.btnNavPelanggan)
+        Me.pnlSidebar.Controls.Add(Me.btnNavAbsensi)
+        Me.pnlSidebar.Controls.Add(Me.btnNavMataKuliah)
+        Me.pnlSidebar.Controls.Add(Me.btnNavMahasiswa)
         Me.pnlSidebar.Controls.Add(Me.btnNavDashboard)
         Me.pnlSidebar.Controls.Add(Me.pnlBrand)
         Me.pnlSidebar.Dock = System.Windows.Forms.DockStyle.Left
@@ -104,7 +104,7 @@ Partial Class FrmMain
         Me.lblBrandTitle.Name = "lblBrandTitle"
         Me.lblBrandTitle.Size = New System.Drawing.Size(142, 25)
         Me.lblBrandTitle.TabIndex = 0
-        Me.lblBrandTitle.Text = "LAUNDRY PRO"
+        Me.lblBrandTitle.Text = "PRESENSIKU"
         '
         'lblBrandSub
         '
@@ -115,11 +115,11 @@ Partial Class FrmMain
         Me.lblBrandSub.Name = "lblBrandSub"
         Me.lblBrandSub.Size = New System.Drawing.Size(156, 15)
         Me.lblBrandSub.TabIndex = 1
-        Me.lblBrandSub.Text = "Sistem Manajemen Laundry"
+        Me.lblBrandSub.Text = "Sistem Absensi Mahasiswa"
         '
         'btnNavDashboard
         '
-        Me.btnNavDashboard.BackColor = System.Drawing.Color.FromArgb(37, 99, 235)
+        Me.btnNavDashboard.BackColor = System.Drawing.Color.FromArgb(79, 70, 229)
         Me.btnNavDashboard.Cursor = System.Windows.Forms.Cursors.Hand
         Me.btnNavDashboard.Dock = System.Windows.Forms.DockStyle.Top
         Me.btnNavDashboard.FlatAppearance.BorderSize = 0
@@ -135,59 +135,60 @@ Partial Class FrmMain
         Me.btnNavDashboard.TextAlign = System.Drawing.ContentAlignment.MiddleLeft
         Me.btnNavDashboard.UseVisualStyleBackColor = False
         '
-        'btnNavPelanggan
+        'btnNavMahasiswa
         '
-        Me.btnNavPelanggan.BackColor = System.Drawing.Color.FromArgb(15, 23, 42)
-        Me.btnNavPelanggan.Cursor = System.Windows.Forms.Cursors.Hand
-        Me.btnNavPelanggan.Dock = System.Windows.Forms.DockStyle.Top
-        Me.btnNavPelanggan.FlatAppearance.BorderSize = 0
-        Me.btnNavPelanggan.FlatStyle = System.Windows.Forms.FlatStyle.Flat
-        Me.btnNavPelanggan.Font = New System.Drawing.Font("Segoe UI", 10.0!)
-        Me.btnNavPelanggan.ForeColor = System.Drawing.Color.FromArgb(203, 213, 225)
-        Me.btnNavPelanggan.Location = New System.Drawing.Point(0, 132)
-        Me.btnNavPelanggan.Name = "btnNavPelanggan"
-        Me.btnNavPelanggan.Padding = New System.Windows.Forms.Padding(22, 0, 0, 0)
-        Me.btnNavPelanggan.Size = New System.Drawing.Size(235, 48)
-        Me.btnNavPelanggan.TabIndex = 2
-        Me.btnNavPelanggan.Text = "Data Pelanggan"
-        Me.btnNavPelanggan.TextAlign = System.Drawing.ContentAlignment.MiddleLeft
-        Me.btnNavPelanggan.UseVisualStyleBackColor = False
+        Me.btnNavMahasiswa.BackColor = System.Drawing.Color.FromArgb(15, 23, 42)
+        Me.btnNavMahasiswa.Cursor = System.Windows.Forms.Cursors.Hand
+        Me.btnNavMahasiswa.Dock = System.Windows.Forms.DockStyle.Top
+        Me.btnNavMahasiswa.FlatAppearance.BorderSize = 0
+        Me.btnNavMahasiswa.FlatStyle = System.Windows.Forms.FlatStyle.Flat
+        Me.btnNavMahasiswa.Font = New System.Drawing.Font("Segoe UI", 10.0!)
+        Me.btnNavMahasiswa.ForeColor = System.Drawing.Color.FromArgb(203, 213, 225)
+        Me.btnNavMahasiswa.Location = New System.Drawing.Point(0, 132)
+        Me.btnNavMahasiswa.Name = "btnNavMahasiswa"
+        Me.btnNavMahasiswa.Padding = New System.Windows.Forms.Padding(22, 0, 0, 0)
+        Me.btnNavMahasiswa.Size = New System.Drawing.Size(235, 48)
+        Me.btnNavMahasiswa.TabIndex = 2
+        Me.btnNavMahasiswa.Text = "Data Mahasiswa"
+        Me.btnNavMahasiswa.TextAlign = System.Drawing.ContentAlignment.MiddleLeft
+        Me.btnNavMahasiswa.UseVisualStyleBackColor = False
         '
-        'btnNavLayanan
+        'btnNavMataKuliah
         '
-        Me.btnNavLayanan.BackColor = System.Drawing.Color.FromArgb(15, 23, 42)
-        Me.btnNavLayanan.Cursor = System.Windows.Forms.Cursors.Hand
-        Me.btnNavLayanan.Dock = System.Windows.Forms.DockStyle.Top
-        Me.btnNavLayanan.FlatAppearance.BorderSize = 0
-        Me.btnNavLayanan.FlatStyle = System.Windows.Forms.FlatStyle.Flat
-        Me.btnNavLayanan.Font = New System.Drawing.Font("Segoe UI", 10.0!)
-        Me.btnNavLayanan.ForeColor = System.Drawing.Color.FromArgb(203, 213, 225)
-        Me.btnNavLayanan.Location = New System.Drawing.Point(0, 180)
-        Me.btnNavLayanan.Name = "btnNavLayanan"
-        Me.btnNavLayanan.Padding = New System.Windows.Forms.Padding(22, 0, 0, 0)
-        Me.btnNavLayanan.Size = New System.Drawing.Size(235, 48)
-        Me.btnNavLayanan.TabIndex = 3
-        Me.btnNavLayanan.Text = "Data Layanan"
-        Me.btnNavLayanan.TextAlign = System.Drawing.ContentAlignment.MiddleLeft
-        Me.btnNavLayanan.UseVisualStyleBackColor = False
+        Me.btnNavMataKuliah.BackColor = System.Drawing.Color.FromArgb(15, 23, 42)
+        Me.btnNavMataKuliah.Cursor = System.Windows.Forms.Cursors.Hand
+        Me.btnNavMataKuliah.Dock = System.Windows.Forms.DockStyle.Top
+        Me.btnNavMataKuliah.FlatAppearance.BorderSize = 0
+        Me.btnNavMataKuliah.FlatStyle = System.Windows.Forms.FlatStyle.Flat
+        Me.btnNavMataKuliah.Font = New System.Drawing.Font("Segoe UI", 10.0!)
+        Me.btnNavMataKuliah.ForeColor = System.Drawing.Color.FromArgb(203, 213, 225)
+        Me.btnNavMataKuliah.Location = New System.Drawing.Point(0, 180)
+        Me.btnNavMataKuliah.Name = "btnNavMataKuliah"
+        Me.btnNavMataKuliah.Padding = New System.Windows.Forms.Padding(22, 0, 0, 0)
+        Me.btnNavMataKuliah.Size = New System.Drawing.Size(235, 48)
+        Me.btnNavMataKuliah.TabIndex = 3
+        Me.btnNavMataKuliah.Text = "Data Mata Kuliah"
+        Me.btnNavMataKuliah.TextAlign = System.Drawing.ContentAlignment.MiddleLeft
+        Me.btnNavMataKuliah.UseVisualStyleBackColor = False
         '
-        'btnNavPesanan
+        'btnNavAbsensi
         '
-        Me.btnNavPesanan.BackColor = System.Drawing.Color.FromArgb(15, 23, 42)
-        Me.btnNavPesanan.Cursor = System.Windows.Forms.Cursors.Hand
-        Me.btnNavPesanan.Dock = System.Windows.Forms.DockStyle.Top
-        Me.btnNavPesanan.FlatAppearance.BorderSize = 0
-        Me.btnNavPesanan.FlatStyle = System.Windows.Forms.FlatStyle.Flat
-        Me.btnNavPesanan.Font = New System.Drawing.Font("Segoe UI", 10.0!)
-        Me.btnNavPesanan.ForeColor = System.Drawing.Color.FromArgb(203, 213, 225)
-        Me.btnNavPesanan.Location = New System.Drawing.Point(0, 228)
-        Me.btnNavPesanan.Name = "btnNavPesanan"
-        Me.btnNavPesanan.Padding = New System.Windows.Forms.Padding(22, 0, 0, 0)
-        Me.btnNavPesanan.Size = New System.Drawing.Size(235, 48)
-        Me.btnNavPesanan.TabIndex = 4
-        Me.btnNavPesanan.Text = "Transaksi Pesanan"
-        Me.btnNavPesanan.TextAlign = System.Drawing.ContentAlignment.MiddleLeft
-        Me.btnNavPesanan.UseVisualStyleBackColor = False
+        Me.btnNavAbsensi.BackColor = System.Drawing.Color.FromArgb(15, 23, 42)
+        Me.btnNavAbsensi.Cursor = System.Windows.Forms.Cursors.Hand
+        Me.btnNavAbsensi.Dock = System.Windows.Forms.DockStyle.Top
+        Me.btnNavAbsensi.FlatAppearance.BorderSize = 0
+        Me.btnNavAbsensi.FlatStyle = System.Windows.Forms.FlatStyle.Flat
+        Me.btnNavAbsensi.Font = New System.Drawing.Font("Segoe UI", 10.0!)
+        Me.btnNavAbsensi.ForeColor = System.Drawing.Color.FromArgb(203, 213, 225)
+        Me.btnNavAbsensi.Location = New System.Drawing.Point(0, 228)
+        Me.btnNavAbsensi.Name = "btnNavAbsensi"
+        Me.btnNavAbsensi.Padding = New System.Windows.Forms.Padding(22, 0, 0, 0)
+        Me.btnNavAbsensi.Size = New System.Drawing.Size(235, 48)
+        Me.btnNavAbsensi.TabIndex = 4
+        Me.btnNavAbsensi.Text = "Absensi & Kehadiran"
+        Me.btnNavAbsensi.TextAlign = System.Drawing.ContentAlignment.MiddleLeft
+        Me.btnNavAbsensi.UseMnemonic = False
+        Me.btnNavAbsensi.UseVisualStyleBackColor = False
         '
         'btnLogout
         '
@@ -226,20 +227,21 @@ Partial Class FrmMain
         Me.lblPageTitle.ForeColor = System.Drawing.Color.FromArgb(15, 23, 42)
         Me.lblPageTitle.Location = New System.Drawing.Point(24, 19)
         Me.lblPageTitle.Name = "lblPageTitle"
-        Me.lblPageTitle.Size = New System.Drawing.Size(198, 25)
+        Me.lblPageTitle.Size = New System.Drawing.Size(220, 25)
         Me.lblPageTitle.TabIndex = 0
-        Me.lblPageTitle.Text = "Dashboard Ringkasan"
+        Me.lblPageTitle.Text = "Dashboard Kehadiran"
+        Me.lblPageTitle.UseMnemonic = False
         '
         'lblUserInfo
         '
         Me.lblUserInfo.Anchor = CType((System.Windows.Forms.AnchorStyles.Top Or System.Windows.Forms.AnchorStyles.Right), System.Windows.Forms.AnchorStyles)
         Me.lblUserInfo.Font = New System.Drawing.Font("Segoe UI", 9.5!, System.Drawing.FontStyle.Bold)
         Me.lblUserInfo.ForeColor = System.Drawing.Color.FromArgb(30, 41, 59)
-        Me.lblUserInfo.Location = New System.Drawing.Point(580, 12)
+        Me.lblUserInfo.Location = New System.Drawing.Point(560, 12)
         Me.lblUserInfo.Name = "lblUserInfo"
-        Me.lblUserInfo.Size = New System.Drawing.Size(340, 20)
+        Me.lblUserInfo.Size = New System.Drawing.Size(360, 20)
         Me.lblUserInfo.TabIndex = 1
-        Me.lblUserInfo.Text = "Petugas: -"
+        Me.lblUserInfo.Text = "Pengguna: -"
         Me.lblUserInfo.TextAlign = System.Drawing.ContentAlignment.MiddleRight
         '
         'lblDbStatus
@@ -247,11 +249,11 @@ Partial Class FrmMain
         Me.lblDbStatus.Anchor = CType((System.Windows.Forms.AnchorStyles.Top Or System.Windows.Forms.AnchorStyles.Right), System.Windows.Forms.AnchorStyles)
         Me.lblDbStatus.Font = New System.Drawing.Font("Segoe UI", 8.5!)
         Me.lblDbStatus.ForeColor = System.Drawing.Color.FromArgb(22, 163, 74)
-        Me.lblDbStatus.Location = New System.Drawing.Point(580, 34)
+        Me.lblDbStatus.Location = New System.Drawing.Point(560, 34)
         Me.lblDbStatus.Name = "lblDbStatus"
-        Me.lblDbStatus.Size = New System.Drawing.Size(340, 18)
+        Me.lblDbStatus.Size = New System.Drawing.Size(360, 18)
         Me.lblDbStatus.TabIndex = 2
-        Me.lblDbStatus.Text = "SQL Server LocalDB: Terhubung"
+        Me.lblDbStatus.Text = "DB: Terhubung"
         Me.lblDbStatus.TextAlign = System.Drawing.ContentAlignment.MiddleRight
         '
         'pnlContent
@@ -282,10 +284,10 @@ Partial Class FrmMain
         Me.tlpSummaryCards.ColumnStyles.Add(New System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 25.0!))
         Me.tlpSummaryCards.ColumnStyles.Add(New System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 25.0!))
         Me.tlpSummaryCards.ColumnStyles.Add(New System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 25.0!))
-        Me.tlpSummaryCards.Controls.Add(Me.pnlCardPelanggan, 0, 0)
-        Me.tlpSummaryCards.Controls.Add(Me.pnlCardAktif, 1, 0)
-        Me.tlpSummaryCards.Controls.Add(Me.pnlCardSelesai, 2, 0)
-        Me.tlpSummaryCards.Controls.Add(Me.pnlCardPendapatan, 3, 0)
+        Me.tlpSummaryCards.Controls.Add(Me.pnlCardMhs, 0, 0)
+        Me.tlpSummaryCards.Controls.Add(Me.pnlCardMk, 1, 0)
+        Me.tlpSummaryCards.Controls.Add(Me.pnlCardHadir, 2, 0)
+        Me.tlpSummaryCards.Controls.Add(Me.pnlCardPersen, 3, 0)
         Me.tlpSummaryCards.Dock = System.Windows.Forms.DockStyle.Top
         Me.tlpSummaryCards.Location = New System.Drawing.Point(0, 0)
         Me.tlpSummaryCards.Name = "tlpSummaryCards"
@@ -294,192 +296,158 @@ Partial Class FrmMain
         Me.tlpSummaryCards.Size = New System.Drawing.Size(905, 118)
         Me.tlpSummaryCards.TabIndex = 0
         '
-        'pnlCardPelanggan
+        'pnlCardMhs
         '
-        Me.pnlCardPelanggan.BackColor = System.Drawing.Color.White
-        Me.pnlCardPelanggan.Controls.Add(Me.lblTotalPelanggan)
-        Me.pnlCardPelanggan.Controls.Add(Me.lblCapPelanggan)
-        Me.pnlCardPelanggan.Controls.Add(Me.pnlAccentPelanggan)
-        Me.pnlCardPelanggan.Dock = System.Windows.Forms.DockStyle.Fill
-        Me.pnlCardPelanggan.Location = New System.Drawing.Point(0, 0)
-        Me.pnlCardPelanggan.Margin = New System.Windows.Forms.Padding(0, 0, 12, 12)
-        Me.pnlCardPelanggan.Name = "pnlCardPelanggan"
-        Me.pnlCardPelanggan.Size = New System.Drawing.Size(214, 106)
-        Me.pnlCardPelanggan.TabIndex = 0
+        Me.pnlCardMhs.BackColor = System.Drawing.Color.White
+        Me.pnlCardMhs.Controls.Add(Me.lblTotalMhs)
+        Me.pnlCardMhs.Controls.Add(Me.lblCapMhs)
+        Me.pnlCardMhs.Controls.Add(Me.pnlAccentMhs)
+        Me.pnlCardMhs.Dock = System.Windows.Forms.DockStyle.Fill
+        Me.pnlCardMhs.Margin = New System.Windows.Forms.Padding(0, 0, 12, 12)
+        Me.pnlCardMhs.Name = "pnlCardMhs"
+        Me.pnlCardMhs.TabIndex = 0
         '
-        'pnlAccentPelanggan
+        'pnlAccentMhs
         '
-        Me.pnlAccentPelanggan.BackColor = System.Drawing.Color.FromArgb(37, 99, 235)
-        Me.pnlAccentPelanggan.Dock = System.Windows.Forms.DockStyle.Left
-        Me.pnlAccentPelanggan.Location = New System.Drawing.Point(0, 0)
-        Me.pnlAccentPelanggan.Name = "pnlAccentPelanggan"
-        Me.pnlAccentPelanggan.Size = New System.Drawing.Size(6, 106)
-        Me.pnlAccentPelanggan.TabIndex = 0
+        Me.pnlAccentMhs.BackColor = System.Drawing.Color.FromArgb(79, 70, 229)
+        Me.pnlAccentMhs.Dock = System.Windows.Forms.DockStyle.Left
+        Me.pnlAccentMhs.Size = New System.Drawing.Size(6, 106)
+        Me.pnlAccentMhs.Name = "pnlAccentMhs"
         '
-        'lblCapPelanggan
+        'lblCapMhs
         '
-        Me.lblCapPelanggan.AutoSize = True
-        Me.lblCapPelanggan.Font = New System.Drawing.Font("Segoe UI", 9.0!, System.Drawing.FontStyle.Bold)
-        Me.lblCapPelanggan.ForeColor = System.Drawing.Color.FromArgb(100, 116, 139)
-        Me.lblCapPelanggan.Location = New System.Drawing.Point(20, 18)
-        Me.lblCapPelanggan.Name = "lblCapPelanggan"
-        Me.lblCapPelanggan.Size = New System.Drawing.Size(111, 15)
-        Me.lblCapPelanggan.TabIndex = 1
-        Me.lblCapPelanggan.Text = "TOTAL PELANGGAN"
+        Me.lblCapMhs.AutoSize = True
+        Me.lblCapMhs.Font = New System.Drawing.Font("Segoe UI", 9.0!, System.Drawing.FontStyle.Bold)
+        Me.lblCapMhs.ForeColor = System.Drawing.Color.FromArgb(100, 116, 139)
+        Me.lblCapMhs.Location = New System.Drawing.Point(20, 18)
+        Me.lblCapMhs.Text = "TOTAL MAHASISWA"
+        Me.lblCapMhs.Name = "lblCapMhs"
         '
-        'lblTotalPelanggan
+        'lblTotalMhs
         '
-        Me.lblTotalPelanggan.AutoSize = True
-        Me.lblTotalPelanggan.Font = New System.Drawing.Font("Segoe UI", 22.0!, System.Drawing.FontStyle.Bold)
-        Me.lblTotalPelanggan.ForeColor = System.Drawing.Color.FromArgb(15, 23, 42)
-        Me.lblTotalPelanggan.Location = New System.Drawing.Point(18, 44)
-        Me.lblTotalPelanggan.Name = "lblTotalPelanggan"
-        Me.lblTotalPelanggan.Size = New System.Drawing.Size(34, 40)
-        Me.lblTotalPelanggan.TabIndex = 2
-        Me.lblTotalPelanggan.Text = "0"
+        Me.lblTotalMhs.AutoSize = True
+        Me.lblTotalMhs.Font = New System.Drawing.Font("Segoe UI", 22.0!, System.Drawing.FontStyle.Bold)
+        Me.lblTotalMhs.ForeColor = System.Drawing.Color.FromArgb(15, 23, 42)
+        Me.lblTotalMhs.Location = New System.Drawing.Point(18, 44)
+        Me.lblTotalMhs.Text = "0"
+        Me.lblTotalMhs.Name = "lblTotalMhs"
         '
-        'pnlCardAktif
+        'pnlCardMk
         '
-        Me.pnlCardAktif.BackColor = System.Drawing.Color.White
-        Me.pnlCardAktif.Controls.Add(Me.lblPesananAktif)
-        Me.pnlCardAktif.Controls.Add(Me.lblCapAktif)
-        Me.pnlCardAktif.Controls.Add(Me.pnlAccentAktif)
-        Me.pnlCardAktif.Dock = System.Windows.Forms.DockStyle.Fill
-        Me.pnlCardAktif.Location = New System.Drawing.Point(226, 0)
-        Me.pnlCardAktif.Margin = New System.Windows.Forms.Padding(0, 0, 12, 12)
-        Me.pnlCardAktif.Name = "pnlCardAktif"
-        Me.pnlCardAktif.Size = New System.Drawing.Size(214, 106)
-        Me.pnlCardAktif.TabIndex = 1
+        Me.pnlCardMk.BackColor = System.Drawing.Color.White
+        Me.pnlCardMk.Controls.Add(Me.lblTotalMk)
+        Me.pnlCardMk.Controls.Add(Me.lblCapMk)
+        Me.pnlCardMk.Controls.Add(Me.pnlAccentMk)
+        Me.pnlCardMk.Dock = System.Windows.Forms.DockStyle.Fill
+        Me.pnlCardMk.Margin = New System.Windows.Forms.Padding(0, 0, 12, 12)
+        Me.pnlCardMk.Name = "pnlCardMk"
+        Me.pnlCardMk.TabIndex = 1
         '
-        'pnlAccentAktif
+        'pnlAccentMk
         '
-        Me.pnlAccentAktif.BackColor = System.Drawing.Color.FromArgb(217, 119, 6)
-        Me.pnlAccentAktif.Dock = System.Windows.Forms.DockStyle.Left
-        Me.pnlAccentAktif.Location = New System.Drawing.Point(0, 0)
-        Me.pnlAccentAktif.Name = "pnlAccentAktif"
-        Me.pnlAccentAktif.Size = New System.Drawing.Size(6, 106)
-        Me.pnlAccentAktif.TabIndex = 0
+        Me.pnlAccentMk.BackColor = System.Drawing.Color.FromArgb(37, 99, 235)
+        Me.pnlAccentMk.Dock = System.Windows.Forms.DockStyle.Left
+        Me.pnlAccentMk.Size = New System.Drawing.Size(6, 106)
+        Me.pnlAccentMk.Name = "pnlAccentMk"
         '
-        'lblCapAktif
+        'lblCapMk
         '
-        Me.lblCapAktif.AutoSize = True
-        Me.lblCapAktif.Font = New System.Drawing.Font("Segoe UI", 9.0!, System.Drawing.FontStyle.Bold)
-        Me.lblCapAktif.ForeColor = System.Drawing.Color.FromArgb(100, 116, 139)
-        Me.lblCapAktif.Location = New System.Drawing.Point(20, 18)
-        Me.lblCapAktif.Name = "lblCapAktif"
-        Me.lblCapAktif.Size = New System.Drawing.Size(102, 15)
-        Me.lblCapAktif.TabIndex = 1
-        Me.lblCapAktif.Text = "PESANAN AKTIF"
+        Me.lblCapMk.AutoSize = True
+        Me.lblCapMk.Font = New System.Drawing.Font("Segoe UI", 9.0!, System.Drawing.FontStyle.Bold)
+        Me.lblCapMk.ForeColor = System.Drawing.Color.FromArgb(100, 116, 139)
+        Me.lblCapMk.Location = New System.Drawing.Point(20, 18)
+        Me.lblCapMk.Text = "MATA KULIAH"
+        Me.lblCapMk.Name = "lblCapMk"
         '
-        'lblPesananAktif
+        'lblTotalMk
         '
-        Me.lblPesananAktif.AutoSize = True
-        Me.lblPesananAktif.Font = New System.Drawing.Font("Segoe UI", 22.0!, System.Drawing.FontStyle.Bold)
-        Me.lblPesananAktif.ForeColor = System.Drawing.Color.FromArgb(15, 23, 42)
-        Me.lblPesananAktif.Location = New System.Drawing.Point(18, 44)
-        Me.lblPesananAktif.Name = "lblPesananAktif"
-        Me.lblPesananAktif.Size = New System.Drawing.Size(34, 40)
-        Me.lblPesananAktif.TabIndex = 2
-        Me.lblPesananAktif.Text = "0"
+        Me.lblTotalMk.AutoSize = True
+        Me.lblTotalMk.Font = New System.Drawing.Font("Segoe UI", 22.0!, System.Drawing.FontStyle.Bold)
+        Me.lblTotalMk.ForeColor = System.Drawing.Color.FromArgb(15, 23, 42)
+        Me.lblTotalMk.Location = New System.Drawing.Point(18, 44)
+        Me.lblTotalMk.Text = "0"
+        Me.lblTotalMk.Name = "lblTotalMk"
         '
-        'pnlCardSelesai
+        'pnlCardHadir
         '
-        Me.pnlCardSelesai.BackColor = System.Drawing.Color.White
-        Me.pnlCardSelesai.Controls.Add(Me.lblPesananSelesai)
-        Me.pnlCardSelesai.Controls.Add(Me.lblCapSelesai)
-        Me.pnlCardSelesai.Controls.Add(Me.pnlAccentSelesai)
-        Me.pnlCardSelesai.Dock = System.Windows.Forms.DockStyle.Fill
-        Me.pnlCardSelesai.Location = New System.Drawing.Point(452, 0)
-        Me.pnlCardSelesai.Margin = New System.Windows.Forms.Padding(0, 0, 12, 12)
-        Me.pnlCardSelesai.Name = "pnlCardSelesai"
-        Me.pnlCardSelesai.Size = New System.Drawing.Size(214, 106)
-        Me.pnlCardSelesai.TabIndex = 2
+        Me.pnlCardHadir.BackColor = System.Drawing.Color.White
+        Me.pnlCardHadir.Controls.Add(Me.lblTotalHadir)
+        Me.pnlCardHadir.Controls.Add(Me.lblCapHadir)
+        Me.pnlCardHadir.Controls.Add(Me.pnlAccentHadir)
+        Me.pnlCardHadir.Dock = System.Windows.Forms.DockStyle.Fill
+        Me.pnlCardHadir.Margin = New System.Windows.Forms.Padding(0, 0, 12, 12)
+        Me.pnlCardHadir.Name = "pnlCardHadir"
+        Me.pnlCardHadir.TabIndex = 2
         '
-        'pnlAccentSelesai
+        'pnlAccentHadir
         '
-        Me.pnlAccentSelesai.BackColor = System.Drawing.Color.FromArgb(22, 163, 74)
-        Me.pnlAccentSelesai.Dock = System.Windows.Forms.DockStyle.Left
-        Me.pnlAccentSelesai.Location = New System.Drawing.Point(0, 0)
-        Me.pnlAccentSelesai.Name = "pnlAccentSelesai"
-        Me.pnlAccentSelesai.Size = New System.Drawing.Size(6, 106)
-        Me.pnlAccentSelesai.TabIndex = 0
+        Me.pnlAccentHadir.BackColor = System.Drawing.Color.FromArgb(22, 163, 74)
+        Me.pnlAccentHadir.Dock = System.Windows.Forms.DockStyle.Left
+        Me.pnlAccentHadir.Size = New System.Drawing.Size(6, 106)
+        Me.pnlAccentHadir.Name = "pnlAccentHadir"
         '
-        'lblCapSelesai
+        'lblCapHadir
         '
-        Me.lblCapSelesai.AutoSize = True
-        Me.lblCapSelesai.Font = New System.Drawing.Font("Segoe UI", 9.0!, System.Drawing.FontStyle.Bold)
-        Me.lblCapSelesai.ForeColor = System.Drawing.Color.FromArgb(100, 116, 139)
-        Me.lblCapSelesai.Location = New System.Drawing.Point(20, 18)
-        Me.lblCapSelesai.Name = "lblCapSelesai"
-        Me.lblCapSelesai.Size = New System.Drawing.Size(113, 15)
-        Me.lblCapSelesai.TabIndex = 1
-        Me.lblCapSelesai.Text = "PESANAN SELESAI"
+        Me.lblCapHadir.AutoSize = True
+        Me.lblCapHadir.Font = New System.Drawing.Font("Segoe UI", 9.0!, System.Drawing.FontStyle.Bold)
+        Me.lblCapHadir.ForeColor = System.Drawing.Color.FromArgb(100, 116, 139)
+        Me.lblCapHadir.Location = New System.Drawing.Point(20, 18)
+        Me.lblCapHadir.Text = "TOTAL HADIR"
+        Me.lblCapHadir.Name = "lblCapHadir"
         '
-        'lblPesananSelesai
+        'lblTotalHadir
         '
-        Me.lblPesananSelesai.AutoSize = True
-        Me.lblPesananSelesai.Font = New System.Drawing.Font("Segoe UI", 22.0!, System.Drawing.FontStyle.Bold)
-        Me.lblPesananSelesai.ForeColor = System.Drawing.Color.FromArgb(15, 23, 42)
-        Me.lblPesananSelesai.Location = New System.Drawing.Point(18, 44)
-        Me.lblPesananSelesai.Name = "lblPesananSelesai"
-        Me.lblPesananSelesai.Size = New System.Drawing.Size(34, 40)
-        Me.lblPesananSelesai.TabIndex = 2
-        Me.lblPesananSelesai.Text = "0"
+        Me.lblTotalHadir.AutoSize = True
+        Me.lblTotalHadir.Font = New System.Drawing.Font("Segoe UI", 22.0!, System.Drawing.FontStyle.Bold)
+        Me.lblTotalHadir.ForeColor = System.Drawing.Color.FromArgb(15, 23, 42)
+        Me.lblTotalHadir.Location = New System.Drawing.Point(18, 44)
+        Me.lblTotalHadir.Text = "0"
+        Me.lblTotalHadir.Name = "lblTotalHadir"
         '
-        'pnlCardPendapatan
+        'pnlCardPersen
         '
-        Me.pnlCardPendapatan.BackColor = System.Drawing.Color.White
-        Me.pnlCardPendapatan.Controls.Add(Me.lblTotalPendapatan)
-        Me.pnlCardPendapatan.Controls.Add(Me.lblCapPendapatan)
-        Me.pnlCardPendapatan.Controls.Add(Me.pnlAccentPendapatan)
-        Me.pnlCardPendapatan.Dock = System.Windows.Forms.DockStyle.Fill
-        Me.pnlCardPendapatan.Location = New System.Drawing.Point(678, 0)
-        Me.pnlCardPendapatan.Margin = New System.Windows.Forms.Padding(0, 0, 0, 12)
-        Me.pnlCardPendapatan.Name = "pnlCardPendapatan"
-        Me.pnlCardPendapatan.Size = New System.Drawing.Size(227, 106)
-        Me.pnlCardPendapatan.TabIndex = 3
+        Me.pnlCardPersen.BackColor = System.Drawing.Color.White
+        Me.pnlCardPersen.Controls.Add(Me.lblPersenHadir)
+        Me.pnlCardPersen.Controls.Add(Me.lblCapPersen)
+        Me.pnlCardPersen.Controls.Add(Me.pnlAccentPersen)
+        Me.pnlCardPersen.Dock = System.Windows.Forms.DockStyle.Fill
+        Me.pnlCardPersen.Margin = New System.Windows.Forms.Padding(0, 0, 0, 12)
+        Me.pnlCardPersen.Name = "pnlCardPersen"
+        Me.pnlCardPersen.TabIndex = 3
         '
-        'pnlAccentPendapatan
+        'pnlAccentPersen
         '
-        Me.pnlAccentPendapatan.BackColor = System.Drawing.Color.FromArgb(124, 58, 237)
-        Me.pnlAccentPendapatan.Dock = System.Windows.Forms.DockStyle.Left
-        Me.pnlAccentPendapatan.Location = New System.Drawing.Point(0, 0)
-        Me.pnlAccentPendapatan.Name = "pnlAccentPendapatan"
-        Me.pnlAccentPendapatan.Size = New System.Drawing.Size(6, 106)
-        Me.pnlAccentPendapatan.TabIndex = 0
+        Me.pnlAccentPersen.BackColor = System.Drawing.Color.FromArgb(217, 119, 6)
+        Me.pnlAccentPersen.Dock = System.Windows.Forms.DockStyle.Left
+        Me.pnlAccentPersen.Size = New System.Drawing.Size(6, 106)
+        Me.pnlAccentPersen.Name = "pnlAccentPersen"
         '
-        'lblCapPendapatan
+        'lblCapPersen
         '
-        Me.lblCapPendapatan.AutoSize = True
-        Me.lblCapPendapatan.Font = New System.Drawing.Font("Segoe UI", 9.0!, System.Drawing.FontStyle.Bold)
-        Me.lblCapPendapatan.ForeColor = System.Drawing.Color.FromArgb(100, 116, 139)
-        Me.lblCapPendapatan.Location = New System.Drawing.Point(20, 18)
-        Me.lblCapPendapatan.Name = "lblCapPendapatan"
-        Me.lblCapPendapatan.Size = New System.Drawing.Size(124, 15)
-        Me.lblCapPendapatan.TabIndex = 1
-        Me.lblCapPendapatan.Text = "TOTAL PENDAPATAN"
+        Me.lblCapPersen.AutoSize = True
+        Me.lblCapPersen.Font = New System.Drawing.Font("Segoe UI", 9.0!, System.Drawing.FontStyle.Bold)
+        Me.lblCapPersen.ForeColor = System.Drawing.Color.FromArgb(100, 116, 139)
+        Me.lblCapPersen.Location = New System.Drawing.Point(20, 18)
+        Me.lblCapPersen.Text = "TINGKAT KEHADIRAN"
+        Me.lblCapPersen.Name = "lblCapPersen"
         '
-        'lblTotalPendapatan
+        'lblPersenHadir
         '
-        Me.lblTotalPendapatan.AutoSize = True
-        Me.lblTotalPendapatan.Font = New System.Drawing.Font("Segoe UI", 16.0!, System.Drawing.FontStyle.Bold)
-        Me.lblTotalPendapatan.ForeColor = System.Drawing.Color.FromArgb(15, 23, 42)
-        Me.lblTotalPendapatan.Location = New System.Drawing.Point(18, 48)
-        Me.lblTotalPendapatan.Name = "lblTotalPendapatan"
-        Me.lblTotalPendapatan.Size = New System.Drawing.Size(60, 30)
-        Me.lblTotalPendapatan.TabIndex = 2
-        Me.lblTotalPendapatan.Text = "Rp 0"
+        Me.lblPersenHadir.AutoSize = True
+        Me.lblPersenHadir.Font = New System.Drawing.Font("Segoe UI", 20.0!, System.Drawing.FontStyle.Bold)
+        Me.lblPersenHadir.ForeColor = System.Drawing.Color.FromArgb(15, 23, 42)
+        Me.lblPersenHadir.Location = New System.Drawing.Point(18, 46)
+        Me.lblPersenHadir.Text = "0%"
+        Me.lblPersenHadir.Name = "lblPersenHadir"
         '
         'pnlGridContainer
         '
         Me.pnlGridContainer.BackColor = System.Drawing.Color.White
-        Me.pnlGridContainer.Controls.Add(Me.dgvPesananTerbaru)
+        Me.pnlGridContainer.Controls.Add(Me.dgvAbsensiTerbaru)
         Me.pnlGridContainer.Controls.Add(Me.pnlGridHeader)
         Me.pnlGridContainer.Dock = System.Windows.Forms.DockStyle.Fill
-        Me.pnlGridContainer.Location = New System.Drawing.Point(0, 118)
-        Me.pnlGridContainer.Name = "pnlGridContainer"
         Me.pnlGridContainer.Padding = New System.Windows.Forms.Padding(16)
-        Me.pnlGridContainer.Size = New System.Drawing.Size(905, 458)
+        Me.pnlGridContainer.Name = "pnlGridContainer"
         Me.pnlGridContainer.TabIndex = 1
         '
         'pnlGridHeader
@@ -487,10 +455,8 @@ Partial Class FrmMain
         Me.pnlGridHeader.Controls.Add(Me.btnRefreshDashboard)
         Me.pnlGridHeader.Controls.Add(Me.lblRecentTitle)
         Me.pnlGridHeader.Dock = System.Windows.Forms.DockStyle.Top
-        Me.pnlGridHeader.Location = New System.Drawing.Point(16, 16)
-        Me.pnlGridHeader.Name = "pnlGridHeader"
         Me.pnlGridHeader.Size = New System.Drawing.Size(873, 44)
-        Me.pnlGridHeader.TabIndex = 0
+        Me.pnlGridHeader.Name = "pnlGridHeader"
         '
         'lblRecentTitle
         '
@@ -498,35 +464,28 @@ Partial Class FrmMain
         Me.lblRecentTitle.Font = New System.Drawing.Font("Segoe UI", 11.5!, System.Drawing.FontStyle.Bold)
         Me.lblRecentTitle.ForeColor = System.Drawing.Color.FromArgb(15, 23, 42)
         Me.lblRecentTitle.Location = New System.Drawing.Point(0, 8)
+        Me.lblRecentTitle.Text = "Catatan Kehadiran Terbaru"
         Me.lblRecentTitle.Name = "lblRecentTitle"
-        Me.lblRecentTitle.Size = New System.Drawing.Size(218, 21)
-        Me.lblRecentTitle.TabIndex = 0
-        Me.lblRecentTitle.Text = "Daftar Pesanan Terbaru"
         '
         'btnRefreshDashboard
         '
         Me.btnRefreshDashboard.Anchor = CType((System.Windows.Forms.AnchorStyles.Top Or System.Windows.Forms.AnchorStyles.Right), System.Windows.Forms.AnchorStyles)
-        Me.btnRefreshDashboard.BackColor = System.Drawing.Color.FromArgb(37, 99, 235)
+        Me.btnRefreshDashboard.BackColor = System.Drawing.Color.FromArgb(79, 70, 229)
         Me.btnRefreshDashboard.Cursor = System.Windows.Forms.Cursors.Hand
         Me.btnRefreshDashboard.FlatAppearance.BorderSize = 0
         Me.btnRefreshDashboard.FlatStyle = System.Windows.Forms.FlatStyle.Flat
         Me.btnRefreshDashboard.Font = New System.Drawing.Font("Segoe UI", 9.0!, System.Drawing.FontStyle.Bold)
         Me.btnRefreshDashboard.ForeColor = System.Drawing.Color.White
         Me.btnRefreshDashboard.Location = New System.Drawing.Point(745, 4)
-        Me.btnRefreshDashboard.Name = "btnRefreshDashboard"
         Me.btnRefreshDashboard.Size = New System.Drawing.Size(128, 32)
-        Me.btnRefreshDashboard.TabIndex = 1
         Me.btnRefreshDashboard.Text = "Muat Ulang"
         Me.btnRefreshDashboard.UseVisualStyleBackColor = False
+        Me.btnRefreshDashboard.Name = "btnRefreshDashboard"
         '
-        'dgvPesananTerbaru
+        'dgvAbsensiTerbaru
         '
-        Me.dgvPesananTerbaru.ColumnHeadersHeightSizeMode = System.Windows.Forms.DataGridViewColumnHeadersHeightSizeMode.AutoSize
-        Me.dgvPesananTerbaru.Dock = System.Windows.Forms.DockStyle.Fill
-        Me.dgvPesananTerbaru.Location = New System.Drawing.Point(16, 60)
-        Me.dgvPesananTerbaru.Name = "dgvPesananTerbaru"
-        Me.dgvPesananTerbaru.Size = New System.Drawing.Size(873, 382)
-        Me.dgvPesananTerbaru.TabIndex = 1
+        Me.dgvAbsensiTerbaru.Dock = System.Windows.Forms.DockStyle.Fill
+        Me.dgvAbsensiTerbaru.Name = "dgvAbsensiTerbaru"
         '
         'FrmMain
         '
@@ -538,7 +497,7 @@ Partial Class FrmMain
         Me.MinimumSize = New System.Drawing.Size(960, 600)
         Me.Name = "FrmMain"
         Me.StartPosition = System.Windows.Forms.FormStartPosition.CenterScreen
-        Me.Text = "Sistem Manajemen Laundry"
+        Me.Text = "Sistem Absensi Mahasiswa"
         Me.pnlSidebar.ResumeLayout(False)
         Me.pnlBrand.ResumeLayout(False)
         Me.pnlBrand.PerformLayout()
@@ -547,18 +506,18 @@ Partial Class FrmMain
         Me.pnlContent.ResumeLayout(False)
         Me.pnlDashboard.ResumeLayout(False)
         Me.pnlGridContainer.ResumeLayout(False)
-        CType(Me.dgvPesananTerbaru, System.ComponentModel.ISupportInitialize).EndInit()
+        CType(Me.dgvAbsensiTerbaru, System.ComponentModel.ISupportInitialize).EndInit()
         Me.pnlGridHeader.ResumeLayout(False)
         Me.pnlGridHeader.PerformLayout()
         Me.tlpSummaryCards.ResumeLayout(False)
-        Me.pnlCardPelanggan.ResumeLayout(False)
-        Me.pnlCardPelanggan.PerformLayout()
-        Me.pnlCardAktif.ResumeLayout(False)
-        Me.pnlCardAktif.PerformLayout()
-        Me.pnlCardSelesai.ResumeLayout(False)
-        Me.pnlCardSelesai.PerformLayout()
-        Me.pnlCardPendapatan.ResumeLayout(False)
-        Me.pnlCardPendapatan.PerformLayout()
+        Me.pnlCardMhs.ResumeLayout(False)
+        Me.pnlCardMhs.PerformLayout()
+        Me.pnlCardMk.ResumeLayout(False)
+        Me.pnlCardMk.PerformLayout()
+        Me.pnlCardHadir.ResumeLayout(False)
+        Me.pnlCardHadir.PerformLayout()
+        Me.pnlCardPersen.ResumeLayout(False)
+        Me.pnlCardPersen.PerformLayout()
         Me.ResumeLayout(False)
     End Sub
 
@@ -567,9 +526,9 @@ Partial Class FrmMain
     Friend WithEvents lblBrandTitle As Label
     Friend WithEvents lblBrandSub As Label
     Friend WithEvents btnNavDashboard As Button
-    Friend WithEvents btnNavPelanggan As Button
-    Friend WithEvents btnNavLayanan As Button
-    Friend WithEvents btnNavPesanan As Button
+    Friend WithEvents btnNavMahasiswa As Button
+    Friend WithEvents btnNavMataKuliah As Button
+    Friend WithEvents btnNavAbsensi As Button
     Friend WithEvents btnLogout As Button
     Friend WithEvents pnlHeader As Panel
     Friend WithEvents lblPageTitle As Label
@@ -578,25 +537,26 @@ Partial Class FrmMain
     Friend WithEvents pnlContent As Panel
     Friend WithEvents pnlDashboard As Panel
     Friend WithEvents tlpSummaryCards As TableLayoutPanel
-    Friend WithEvents pnlCardPelanggan As Panel
-    Friend WithEvents pnlAccentPelanggan As Panel
-    Friend WithEvents lblCapPelanggan As Label
-    Friend WithEvents lblTotalPelanggan As Label
-    Friend WithEvents pnlCardAktif As Panel
-    Friend WithEvents pnlAccentAktif As Panel
-    Friend WithEvents lblCapAktif As Label
-    Friend WithEvents lblPesananAktif As Label
-    Friend WithEvents pnlCardSelesai As Panel
-    Friend WithEvents pnlAccentSelesai As Panel
-    Friend WithEvents lblCapSelesai As Label
-    Friend WithEvents lblPesananSelesai As Label
-    Friend WithEvents pnlCardPendapatan As Panel
-    Friend WithEvents pnlAccentPendapatan As Panel
-    Friend WithEvents lblCapPendapatan As Label
-    Friend WithEvents lblTotalPendapatan As Label
+    Friend WithEvents pnlCardMhs As Panel
+    Friend WithEvents pnlAccentMhs As Panel
+    Friend WithEvents lblCapMhs As Label
+    Friend WithEvents lblTotalMhs As Label
+    Friend WithEvents pnlCardMk As Panel
+    Friend WithEvents pnlAccentMk As Panel
+    Friend WithEvents lblCapMk As Label
+    Friend WithEvents lblTotalMk As Label
+    Friend WithEvents pnlCardHadir As Panel
+    Friend WithEvents pnlAccentHadir As Panel
+    Friend WithEvents lblCapHadir As Label
+    Friend WithEvents lblTotalHadir As Label
+    Friend WithEvents pnlCardPersen As Panel
+    Friend WithEvents pnlAccentPersen As Panel
+    Friend WithEvents lblCapPersen As Label
+    Friend WithEvents lblPersenHadir As Label
     Friend WithEvents pnlGridContainer As Panel
     Friend WithEvents pnlGridHeader As Panel
     Friend WithEvents lblRecentTitle As Label
     Friend WithEvents btnRefreshDashboard As Button
-    Friend WithEvents dgvPesananTerbaru As DataGridView
+    Friend WithEvents dgvAbsensiTerbaru As DataGridView
 End Class
+

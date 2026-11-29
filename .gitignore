@@ -4,18 +4,17 @@ bin/
 obj/
 *.user
 *.suo
-*.userosscache
-*.sln.docstates
 *.cache
 
-# LocalDB / Database runtime files
+# Local database runtime files
 *.mdf
 *.ldf
 *.ndf
+*.db
+localdata/
 
-# OS & Editor files
+# OS files
 .DS_Store
 Thumbs.db
-desktop.ini
 *.log
 

@@ -1,0 +1,8 @@
+[PASS] Inisialisasi Database (SQL Server LocalDB)
+[PASS] Autentikasi Login & Daftar Akun Mahasiswa (Users + Auto Mahasiswa)
+[PASS] CRUD Mahasiswa + Anti-Duplikat NIM + Filter Prodi + Proteksi FK
+[PASS] CRUD Mata Kuliah + Anti-Duplikat Kode MK + Filter Semester + Proteksi FK
+[PASS] CRUD Absensi + INNER JOIN + Anti-Duplikat Harian + Filter MK/Status/Tanggal
+[PASS] Dashboard Ringkasan (Mhs=6, MK=5, Hadir=5/8 = 62,5%)
+[PASS] Ekspor CSV Rekap Absensi (C:\Users\User\Downloads\AbsensiMahasiswa-Lengkap\screenshots\sample_rekap_absensi.csv)
+[ALL_PASS] Ringkasan Verifikasi Akhir

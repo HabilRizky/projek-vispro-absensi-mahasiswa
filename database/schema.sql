@@ -1,19 +1,19 @@
 -- ============================================================================
--- Sistem Manajemen Laundry - Skema Database Relasional (SQL Server LocalDB)
--- Disusun oleh: Habil (Database Architect, Core Infrastructure & Main Shell)
+-- Sistem Absensi Mahasiswa - Skema Database Relasional (SQL Server LocalDB)
+-- Disusun oleh: Habil Rizky (Database Architect, Core Infrastructure & Shell)
 -- Target Engine: SQL Server Express LocalDB ((LocalDB)\MSSQLLocalDB)
 -- ============================================================================
 
-IF DB_ID(N'ManajemenLaundryDB') IS NULL
+IF DB_ID(N'AbsensiMahasiswaDB') IS NULL
 BEGIN
-    CREATE DATABASE ManajemenLaundryDB;
+    CREATE DATABASE AbsensiMahasiswaDB;
 END
 GO
 
-USE ManajemenLaundryDB;
+USE AbsensiMahasiswaDB;
 GO
 
--- 1. Tabel Users (Fitur Bonus: Autentikasi Sederhana)
+-- 1. Tabel Users (Autentikasi Login & Registrasi Akun)
 IF OBJECT_ID(N'dbo.Users', N'U') IS NULL
 BEGIN
     CREATE TABLE dbo.Users (
@@ -21,80 +21,71 @@ BEGIN
         Username    NVARCHAR(50)      NOT NULL CONSTRAINT UQ_Users_Username UNIQUE,
         Password    NVARCHAR(100)     NOT NULL,
         NamaLengkap NVARCHAR(100)     NOT NULL,
-        Role        NVARCHAR(30)      NOT NULL CONSTRAINT DF_Users_Role DEFAULT (N'Kasir')
+        Role        NVARCHAR(30)      NOT NULL CONSTRAINT DF_Users_Role DEFAULT (N'Dosen')
     );
 END
 GO
 
--- 2. Tabel Pelanggan (Master Data Pelanggan - Modul Annisa)
-IF OBJECT_ID(N'dbo.Pelanggan', N'U') IS NULL
+-- 2. Tabel Mahasiswa (Master Data Mahasiswa - Modul Annisa)
+IF OBJECT_ID(N'dbo.Mahasiswa', N'U') IS NULL
 BEGIN
-    CREATE TABLE dbo.Pelanggan (
-        IdPelanggan   INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_Pelanggan PRIMARY KEY,
-        Nama          NVARCHAR(100)     NOT NULL,
-        NoHp          NVARCHAR(20)      NOT NULL CONSTRAINT UQ_Pelanggan_NoHp UNIQUE,
-        Alamat        NVARCHAR(255)     NULL,
-        TanggalDaftar DATETIME          NOT NULL CONSTRAINT DF_Pelanggan_TanggalDaftar DEFAULT (GETDATE())
+    CREATE TABLE dbo.Mahasiswa (
+        IdMahasiswa  INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_Mahasiswa PRIMARY KEY,
+        Nim          NVARCHAR(20)      NOT NULL CONSTRAINT UQ_Mahasiswa_Nim UNIQUE,
+        Nama         NVARCHAR(100)     NOT NULL,
+        ProgramStudi NVARCHAR(80)      NOT NULL,
+        Angkatan     INT               NOT NULL CONSTRAINT CK_Mahasiswa_Angkatan CHECK (Angkatan BETWEEN 2015 AND 2035),
+        Email        NVARCHAR(120)     NULL,
+        NoHp         NVARCHAR(20)      NULL
     );
 END
 GO
 
--- 3. Tabel Layanan (Master Data Layanan Laundry - Modul Sultan)
-IF OBJECT_ID(N'dbo.Layanan', N'U') IS NULL
+-- 3. Tabel MataKuliah (Master Data Mata Kuliah - Modul Sultan)
+IF OBJECT_ID(N'dbo.MataKuliah', N'U') IS NULL
 BEGIN
-    CREATE TABLE dbo.Layanan (
-        IdLayanan      INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_Layanan PRIMARY KEY,
-        NamaLayanan    NVARCHAR(100)     NOT NULL CONSTRAINT UQ_Layanan_NamaLayanan UNIQUE,
-        Satuan         NVARCHAR(20)      NOT NULL CONSTRAINT CK_Layanan_Satuan CHECK (Satuan IN (N'Kg', N'Pcs')),
-        HargaPerSatuan DECIMAL(12,2)     NOT NULL CONSTRAINT CK_Layanan_Harga CHECK (HargaPerSatuan > 0),
-        EstimasiHari   INT               NOT NULL CONSTRAINT CK_Layanan_EstimasiHari CHECK (EstimasiHari >= 1),
-        Deskripsi      NVARCHAR(255)     NULL
+    CREATE TABLE dbo.MataKuliah (
+        IdMataKuliah  INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_MataKuliah PRIMARY KEY,
+        KodeMk        NVARCHAR(20)      NOT NULL CONSTRAINT UQ_MataKuliah_KodeMk UNIQUE,
+        NamaMk        NVARCHAR(120)     NOT NULL,
+        Sks           INT               NOT NULL CONSTRAINT CK_MataKuliah_Sks CHECK (Sks BETWEEN 1 AND 6),
+        Semester      INT               NOT NULL CONSTRAINT CK_MataKuliah_Semester CHECK (Semester BETWEEN 1 AND 8),
+        DosenPengampu NVARCHAR(100)     NOT NULL
     );
 END
 GO
 
--- 4. Tabel Pesanan (Transaksi Pesanan & Status Pengerjaan - Modul Tiwy)
-IF OBJECT_ID(N'dbo.Pesanan', N'U') IS NULL
+-- 4. Tabel Absensi (Transaksi Kehadiran Mahasiswa - Modul Tiwy)
+IF OBJECT_ID(N'dbo.Absensi', N'U') IS NULL
 BEGIN
-    CREATE TABLE dbo.Pesanan (
-        IdPesanan        INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_Pesanan PRIMARY KEY,
-        KodePesanan      NVARCHAR(30)      NOT NULL CONSTRAINT UQ_Pesanan_KodePesanan UNIQUE,
-        IdPelanggan      INT               NOT NULL,
-        IdLayanan        INT               NOT NULL,
-        BeratJumlah      DECIMAL(8,2)      NOT NULL CONSTRAINT CK_Pesanan_BeratJumlah CHECK (BeratJumlah > 0),
-        TotalHarga       DECIMAL(12,2)     NOT NULL CONSTRAINT CK_Pesanan_TotalHarga CHECK (TotalHarga >= 0),
-        TanggalMasuk     DATETIME          NOT NULL CONSTRAINT DF_Pesanan_TanggalMasuk DEFAULT (GETDATE()),
-        EstimasiSelesai  DATETIME          NOT NULL,
-        StatusPengerjaan NVARCHAR(20)      NOT NULL CONSTRAINT DF_Pesanan_Status DEFAULT (N'Antre')
-                                                    CONSTRAINT CK_Pesanan_Status CHECK (StatusPengerjaan IN (N'Antre', N'Proses', N'Selesai', N'Diambil')),
-        Catatan          NVARCHAR(255)     NULL,
+    CREATE TABLE dbo.Absensi (
+        IdAbsensi       INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_Absensi PRIMARY KEY,
+        IdMahasiswa     INT               NOT NULL,
+        IdMataKuliah    INT               NOT NULL,
+        Tanggal         DATE              NOT NULL,
+        PertemuanKe     INT               NOT NULL CONSTRAINT CK_Absensi_Pertemuan CHECK (PertemuanKe BETWEEN 1 AND 16),
+        StatusKehadiran NVARCHAR(20)      NOT NULL CONSTRAINT CK_Absensi_Status CHECK (StatusKehadiran IN (N'Hadir', N'Izin', N'Sakit', N'Alpa')),
+        Keterangan      NVARCHAR(255)     NULL,
 
-        CONSTRAINT FK_Pesanan_Pelanggan FOREIGN KEY (IdPelanggan)
-            REFERENCES dbo.Pelanggan(IdPelanggan) ON DELETE NO ACTION,
-        CONSTRAINT FK_Pesanan_Layanan FOREIGN KEY (IdLayanan)
-            REFERENCES dbo.Layanan(IdLayanan) ON DELETE NO ACTION,
-        CONSTRAINT CK_Pesanan_Tanggal CHECK (EstimasiSelesai >= TanggalMasuk)
+        CONSTRAINT FK_Absensi_Mahasiswa FOREIGN KEY (IdMahasiswa)
+            REFERENCES dbo.Mahasiswa(IdMahasiswa) ON DELETE NO ACTION,
+        CONSTRAINT FK_Absensi_MataKuliah FOREIGN KEY (IdMataKuliah)
+            REFERENCES dbo.MataKuliah(IdMataKuliah) ON DELETE NO ACTION,
+        CONSTRAINT UQ_Absensi_UnikPerHari UNIQUE (IdMahasiswa, IdMataKuliah, Tanggal)
     );
 END
 GO
 
--- Index untuk mempercepat pencarian dan filter pada DataGridView
-IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_Pelanggan_Nama' AND object_id = OBJECT_ID(N'dbo.Pelanggan'))
-    CREATE INDEX IX_Pelanggan_Nama ON dbo.Pelanggan(Nama);
+-- Index pencarian & filter DataGridView
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_Mahasiswa_Nama' AND object_id = OBJECT_ID(N'dbo.Mahasiswa'))
+    CREATE INDEX IX_Mahasiswa_Nama ON dbo.Mahasiswa(Nama);
 GO
 
-IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_Layanan_Satuan' AND object_id = OBJECT_ID(N'dbo.Layanan'))
-    CREATE INDEX IX_Layanan_Satuan ON dbo.Layanan(Satuan);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_MataKuliah_Semester' AND object_id = OBJECT_ID(N'dbo.MataKuliah'))
+    CREATE INDEX IX_MataKuliah_Semester ON dbo.MataKuliah(Semester);
 GO
 
-IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_Pesanan_IdPelanggan' AND object_id = OBJECT_ID(N'dbo.Pesanan'))
-    CREATE INDEX IX_Pesanan_IdPelanggan ON dbo.Pesanan(IdPelanggan);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_Absensi_Tanggal_Status' AND object_id = OBJECT_ID(N'dbo.Absensi'))
+    CREATE INDEX IX_Absensi_Tanggal_Status ON dbo.Absensi(Tanggal DESC, StatusKehadiran);
 GO
 
-IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_Pesanan_IdLayanan' AND object_id = OBJECT_ID(N'dbo.Pesanan'))
-    CREATE INDEX IX_Pesanan_IdLayanan ON dbo.Pesanan(IdLayanan);
-GO
-
-IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_Pesanan_Status_Tanggal' AND object_id = OBJECT_ID(N'dbo.Pesanan'))
-    CREATE INDEX IX_Pesanan_Status_Tanggal ON dbo.Pesanan(StatusPengerjaan, TanggalMasuk DESC);
-GO

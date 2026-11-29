@@ -1,7 +1,8 @@
 Imports System.ComponentModel
+Imports System.Threading.Tasks
 
 ''' <summary>
-''' Form Login sederhana (Fitur Bonus) menggunakan tabel Users pada SQL Server LocalDB.
+''' Form Login (Fitur Bonus) dengan inisialisasi database asynchronous dan navigasi ke FrmRegister.
 ''' </summary>
 Public Class FrmLogin
     <Browsable(False), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)>
@@ -14,8 +15,14 @@ Public Class FrmLogin
     Public Property LoggedInRole As String = String.Empty
 
     Private Sub FrmLogin_Load(sender As Object, e As EventArgs) Handles MyBase.Load
-        CheckAndInitializeDatabase(showDialogOnError:=False)
+        lblDbStatus.Text = "Status DB: Memeriksa koneksi..."
+        lblDbStatus.ForeColor = UiHelper.TextMutedColor
+        btnInitDb.Visible = False
         txtUsername.Focus()
+    End Sub
+
+    Private Async Sub FrmLogin_Shown(sender As Object, e As EventArgs) Handles MyBase.Shown
+        Await CheckAndInitializeDatabaseAsync(showDialogOnError:=False)
     End Sub
 
     Private Sub chkShowPassword_CheckedChanged(sender As Object, e As EventArgs) Handles chkShowPassword.CheckedChanged
@@ -23,15 +30,13 @@ Public Class FrmLogin
     End Sub
 
     Private Sub btnLogin_Click(sender As Object, e As EventArgs) Handles btnLogin.Click
-        Dim validationError As String = String.Empty
-
-        If Not ValidationHelper.ValidateRequired(txtUsername, "Username", validationError) Then
-            UiHelper.ShowWarning(validationError, "Validasi Login")
+        Dim err As String = String.Empty
+        If Not ValidationHelper.ValidateRequired(txtUsername, "Username", err) Then
+            UiHelper.ShowWarning(err, "Validasi Login")
             Return
         End If
-
-        If Not ValidationHelper.ValidateRequired(txtPassword, "Password", validationError) Then
-            UiHelper.ShowWarning(validationError, "Validasi Login")
+        If Not ValidationHelper.ValidateRequired(txtPassword, "Password", err) Then
+            UiHelper.ShowWarning(err, "Validasi Login")
             Return
         End If
 
@@ -51,16 +56,22 @@ Public Class FrmLogin
             Me.DialogResult = DialogResult.OK
             Me.Close()
         Catch ex As Exception
-            UiHelper.ShowError(
-                "Gagal terhubung ke database SQL Server LocalDB." & Environment.NewLine &
-                "Pastikan instance (LocalDB)\MSSQLLocalDB aktif dan klik tombol 'Inisialisasi DB'." & Environment.NewLine & Environment.NewLine &
-                $"Detail: {ex.Message}",
-                "Kesalahan Koneksi Database")
+            UiHelper.ShowError($"Gagal terhubung ke database.{Environment.NewLine}Detail: {ex.Message}", "Kesalahan Database")
         End Try
     End Sub
 
-    Private Sub btnInitDb_Click(sender As Object, e As EventArgs) Handles btnInitDb.Click
-        CheckAndInitializeDatabase(showDialogOnError:=True)
+    Private Sub btnDaftarAkun_Click(sender As Object, e As EventArgs) Handles btnDaftarAkun.Click
+        Using regForm As New FrmRegister()
+            If regForm.ShowDialog(Me) = DialogResult.OK Then
+                txtUsername.Text = regForm.RegisteredUsername
+                txtPassword.Clear()
+                txtPassword.Focus()
+            End If
+        End Using
+    End Sub
+
+    Private Async Sub btnInitDb_Click(sender As Object, e As EventArgs) Handles btnInitDb.Click
+        Await CheckAndInitializeDatabaseAsync(showDialogOnError:=True)
     End Sub
 
     Private Sub btnKeluar_Click(sender As Object, e As EventArgs) Handles btnKeluar.Click
@@ -68,34 +79,43 @@ Public Class FrmLogin
         Me.Close()
     End Sub
 
-    Private Sub CheckAndInitializeDatabase(showDialogOnError As Boolean)
-        Dim dbError As String = String.Empty
+    Private Async Function CheckAndInitializeDatabaseAsync(showDialogOnError As Boolean) As Task
+        lblDbStatus.Text = "Status DB: Memeriksa koneksi..."
+        lblDbStatus.ForeColor = UiHelper.TextMutedColor
+        btnLogin.Enabled = False
+        btnDaftarAkun.Enabled = False
+        btnInitDb.Enabled = False
 
-        If DatabaseHelper.TestConnectionWithMessage(dbError) Then
-            lblDbStatus.Text = "Status DB: Terhubung (LocalDB)"
+        Dim result = Await Task.Run(
+            Function()
+                Dim dbError As String = String.Empty
+                If DatabaseHelper.TestConnectionWithMessage(dbError) Then
+                    Return (Success:=True, LabelText:=$"Status DB: Terhubung ({DatabaseHelper.ActiveEngineLabel})", ErrorText:=String.Empty)
+                End If
+                If DatabaseHelper.EnsureDatabaseInitialized(dbError) Then
+                    Return (Success:=True, LabelText:=$"Status DB: Siap ({DatabaseHelper.ActiveEngineLabel})", ErrorText:=String.Empty)
+                End If
+                Return (Success:=False, LabelText:="Status DB: Belum terhubung", ErrorText:=dbError)
+            End Function)
+
+        If Me.IsDisposed Then Return
+
+        btnLogin.Enabled = True
+        btnDaftarAkun.Enabled = True
+        btnInitDb.Enabled = True
+
+        If result.Success Then
+            lblDbStatus.Text = result.LabelText
             lblDbStatus.ForeColor = UiHelper.SuccessColor
             btnInitDb.Visible = False
-            Return
-        End If
-
-        If DatabaseHelper.EnsureDatabaseInitialized(dbError) Then
-            lblDbStatus.Text = "Status DB: Siap & Terhubung (LocalDB)"
-            lblDbStatus.ForeColor = UiHelper.SuccessColor
-            btnInitDb.Visible = False
-            If showDialogOnError Then
-                UiHelper.ShowInfo("Database ManajemenLaundryDB berhasil diinisialisasi beserta data contoh.", "Inisialisasi Berhasil")
-            End If
         Else
-            lblDbStatus.Text = "Status DB: Belum terhubung"
+            lblDbStatus.Text = result.LabelText
             lblDbStatus.ForeColor = UiHelper.DangerColor
             btnInitDb.Visible = True
             If showDialogOnError Then
-                UiHelper.ShowError(
-                    "Tidak dapat menginisialisasi SQL Server LocalDB." & Environment.NewLine &
-                    "Pastikan SQL Server Express LocalDB sudah terpasang pada Visual Studio." & Environment.NewLine & Environment.NewLine &
-                    $"Detail: {dbError}",
-                    "Inisialisasi Database Gagal")
+                UiHelper.ShowError($"Inisialisasi database gagal: {result.ErrorText}", "Kesalahan Database")
             End If
         End If
-    End Sub
+    End Function
 End Class
+
