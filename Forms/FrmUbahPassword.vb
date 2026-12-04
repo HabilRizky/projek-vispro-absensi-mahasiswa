@@ -38,15 +38,19 @@ Public Class FrmUbahPassword
         Dim lbl3 As New Label() With {.AutoSize = True, .Font = New Font("Segoe UI", 8.75F, FontStyle.Bold), .Location = New Point(22, 186), .Text = "Konfirmasi Password Baru"}
         txtKonfirmasi = New TextBox() With {.Font = New Font("Segoe UI", 10.0F), .Location = New Point(22, 206), .Size = New Size(364, 26), .UseSystemPasswordChar = True}
 
-        chkShow = New CheckBox() With {.AutoSize = True, .Font = New Font("Segoe UI", 8.75F), .Location = New Point(22, 240), .Text = "Tampilkan password"}
+        chkShow = New CheckBox() With {.AutoSize = True, .Visible = False}
 
         btnSimpan = UiHelper.CreateFlatButton("Simpan Password", UiHelper.PrimaryColor, Color.White, 150, 34)
-        btnSimpan.Location = New Point(22, 272)
+        btnSimpan.Location = New Point(22, 254)
 
         btnBatal = UiHelper.CreateFlatButton("Batal", Color.FromArgb(226, 232, 240), Color.FromArgb(51, 65, 85), 100, 34)
-        btnBatal.Location = New Point(182, 272)
+        btnBatal.Location = New Point(182, 254)
 
+        Me.ClientSize = New Size(410, 306)
         Me.Controls.AddRange({pnlHead, lbl1, txtLama, lbl2, txtBaru, lbl3, txtKonfirmasi, chkShow, btnSimpan, btnBatal})
+        UiHelper.AttachPasswordEyeToggle(txtLama)
+        UiHelper.AttachPasswordEyeToggle(txtBaru)
+        UiHelper.AttachPasswordEyeToggle(txtKonfirmasi)
         Me.AcceptButton = btnSimpan
         Me.CancelButton = btnBatal
 

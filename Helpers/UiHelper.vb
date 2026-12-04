@@ -1,3 +1,5 @@
+Imports System.Drawing.Drawing2D
+
 ''' <summary>
 ''' Utilitas tampilan, palet warna akademik modern, styling DataGridView, dan MessageBox standar.
 ''' </summary>
@@ -57,6 +59,113 @@ Public NotInheritable Class UiHelper
         }
         btn.FlatAppearance.BorderSize = 0
         Return btn
+    End Function
+
+    ''' <summary>
+    ''' Menambahkan tombol ikon mata (Show/Hide Password) berbasis vektor GDI+ tepat di sisi kanan TextBox password.
+    ''' </summary>
+    Public Shared Function AttachPasswordEyeToggle(targetTextBox As TextBox) As Button
+        If targetTextBox Is Nothing OrElse targetTextBox.Parent Is Nothing Then Return Nothing
+
+        Const btnWidth As Integer = 34
+        targetTextBox.Width = Math.Max(80, targetTextBox.Width - btnWidth + 1)
+
+        Dim btnEye As New Button() With {
+            .BackColor = Color.FromArgb(248, 250, 252),
+            .Cursor = Cursors.Hand,
+            .FlatStyle = FlatStyle.Flat,
+            .Location = New Point(targetTextBox.Right - 1, targetTextBox.Top),
+            .Size = New Size(btnWidth, targetTextBox.Height),
+            .TabStop = False,
+            .Text = String.Empty,
+            .UseVisualStyleBackColor = False
+        }
+        btnEye.FlatAppearance.BorderSize = 1
+        btnEye.FlatAppearance.BorderColor = Color.FromArgb(180, 190, 204)
+        btnEye.FlatAppearance.MouseOverBackColor = Color.FromArgb(224, 231, 255)
+
+        Dim tip As New ToolTip()
+        tip.SetToolTip(btnEye, "Tampilkan / Sembunyikan Password")
+
+        AddHandler btnEye.Click, Sub(s, e)
+                                     targetTextBox.UseSystemPasswordChar = Not targetTextBox.UseSystemPasswordChar
+                                     btnEye.Invalidate()
+                                     targetTextBox.Focus()
+                                     targetTextBox.SelectionStart = targetTextBox.TextLength
+                                 End Sub
+
+        AddHandler btnEye.Paint, Sub(s, e)
+                                     Dim g As Graphics = e.Graphics
+                                     g.SmoothingMode = SmoothingMode.AntiAlias
+                                     Dim isShown As Boolean = Not targetTextBox.UseSystemPasswordChar
+                                     Dim iconColor As Color = If(isShown, PrimaryColor, Color.FromArgb(71, 85, 105))
+
+                                     Dim cx As Single = btnEye.Width / 2.0F
+                                     Dim cy As Single = btnEye.Height / 2.0F
+
+                                     Using p As New Pen(iconColor, 1.7F), b As New SolidBrush(iconColor)
+                                         ' Kontur kelopak mata (atas & bawah)
+                                         Using path As New GraphicsPath()
+                                             path.AddBezier(cx - 9.0F, cy, cx - 4.5F, cy - 6.2F, cx + 4.5F, cy - 6.2F, cx + 9.0F, cy)
+                                             path.AddBezier(cx + 9.0F, cy, cx + 4.5F, cy + 6.2F, cx - 4.5F, cy + 6.2F, cx - 9.0F, cy)
+                                             g.DrawPath(p, path)
+                                         End Using
+                                         ' Pupil mata
+                                         g.FillEllipse(b, cx - 2.6F, cy - 2.6F, 5.2F, 5.2F)
+
+                                         ' Garis coret diagonal ketika password sedang ditampilkan (klik untuk sembunyikan)
+                                         If isShown Then
+                                             Using slashPen As New Pen(iconColor, 1.8F)
+                                                 g.DrawLine(slashPen, cx - 7.5F, cy + 6.0F, cx + 7.5F, cy - 6.0F)
+                                             End Using
+                                         End If
+                                     End Using
+                                 End Sub
+
+        targetTextBox.Parent.Controls.Add(btnEye)
+        btnEye.BringToFront()
+        Return btnEye
+    End Function
+
+    ''' <summary>
+    ''' Membungkus seluruh kontrol form ke dalam kartu putih terpusat agar tampil rapi saat di-resize atau di-maximize (full size).
+    ''' </summary>
+    Public Shared Function WrapInCenteredAuthCard(frm As Form, cardSize As Size) As Panel
+        frm.FormBorderStyle = FormBorderStyle.Sizable
+        frm.MaximizeBox = True
+        frm.MinimizeBox = True
+        frm.BackColor = BackgroundColor
+
+        Dim card As New Panel() With {
+            .BackColor = Color.White,
+            .Size = cardSize
+        }
+
+        AddHandler card.Paint, Sub(s, e)
+                                   Using borderPen As New Pen(Color.FromArgb(203, 213, 225), 1.0F)
+                                       e.Graphics.DrawRectangle(borderPen, 0, 0, card.Width - 1, card.Height - 1)
+                                   End Using
+                               End Sub
+
+        Dim existing As New List(Of Control)()
+        For Each c As Control In frm.Controls
+            existing.Add(c)
+        Next
+        frm.Controls.Clear()
+        For Each c As Control In existing
+            card.Controls.Add(c)
+        Next
+        frm.Controls.Add(card)
+
+        Dim centerCard As Action = Sub()
+                                       Dim x As Integer = Math.Max(0, (frm.ClientSize.Width - card.Width) \ 2)
+                                       Dim y As Integer = Math.Max(0, (frm.ClientSize.Height - card.Height) \ 2)
+                                       card.Location = New Point(x, y)
+                                   End Sub
+
+        AddHandler frm.Resize, Sub(s, e) centerCard()
+        centerCard()
+        Return card
     End Function
 
     Public Shared Sub ShowInfo(message As String, Optional title As String = "Informasi")

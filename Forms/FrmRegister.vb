@@ -7,7 +7,25 @@ Public Class FrmRegister
     <Browsable(False), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)>
     Public Property RegisteredUsername As String = String.Empty
 
+    Private _layoutUpgraded As Boolean = False
+
     Private Sub FrmRegister_Load(sender As Object, e As EventArgs) Handles MyBase.Load
+        If Not _layoutUpgraded Then
+            _layoutUpgraded = True
+            chkShowPassword.Visible = False
+            UiHelper.AttachPasswordEyeToggle(txtPassword)
+            UiHelper.AttachPasswordEyeToggle(txtKonfirmasiPassword)
+
+            ' Rapikan posisi tombol daftar/batal setelah checkbox lama dihilangkan
+            btnDaftar.Location = New Point(26, 386)
+            btnBatal.Location = New Point(306, 386)
+
+            ' Izinkan full-size (maximize / resize) dengan kartu putih rapi di tengah
+            UiHelper.WrapInCenteredAuthCard(Me, New Size(454, 446))
+            Me.ClientSize = New Size(510, 502)
+            Me.MinimumSize = New Size(486, 496)
+        End If
+
         If cmbProdi.Items.Count > 0 Then cmbProdi.SelectedIndex = 0
     End Sub
 

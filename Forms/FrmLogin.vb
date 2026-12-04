@@ -18,22 +18,33 @@ Public Class FrmLogin
     Public Property LoggedInRole As String = String.Empty
 
     Private btnDbSettings As Button
+    Private btnEyePassword As Button
+    Private _layoutUpgraded As Boolean = False
 
     Private Sub FrmLogin_Load(sender As Object, e As EventArgs) Handles MyBase.Load
-        lblDbStatus.Text = "Status DB: Memeriksa koneksi..."
-        lblDbStatus.ForeColor = UiHelper.TextMutedColor
-        lblDbStatus.AutoSize = False
-        lblDbStatus.Size = New Size(268, 22)
-        btnInitDb.Visible = False
+        If Not _layoutUpgraded Then
+            _layoutUpgraded = True
 
-        If btnDbSettings Is Nothing Then
+            ' Hapus tulisan akun demo & checkbox lama, ganti dengan ikon mata di sebelah kolom password
+            lblDemoHint.Visible = False
+            chkShowPassword.Visible = False
+            btnEyePassword = UiHelper.AttachPasswordEyeToggle(txtPassword)
+
+            ' Rapikan jarak vertikal setelah elemen lama dihilangkan
+            btnLogin.Location = New Point(28, 246)
+            btnDaftarAkun.Location = New Point(186, 246)
+            btnKeluar.Location = New Point(326, 246)
+            lblDbStatus.Location = New Point(28, 308)
+            lblDbStatus.AutoSize = False
+            lblDbStatus.Size = New Size(268, 22)
+
             btnDbSettings = New Button() With {
                 .BackColor = Color.FromArgb(241, 245, 249),
                 .Cursor = Cursors.Hand,
                 .FlatStyle = FlatStyle.Flat,
                 .Font = New Font("Segoe UI", 8.25F, FontStyle.Bold),
                 .ForeColor = UiHelper.TextPrimaryColor,
-                .Location = New Point(304, 347),
+                .Location = New Point(304, 302),
                 .Name = "btnDbSettings",
                 .Size = New Size(112, 28),
                 .Text = "Pengaturan DB",
@@ -43,8 +54,16 @@ Public Class FrmLogin
             AddHandler btnDbSettings.Click, AddressOf btnDbSettings_Click
             Me.Controls.Add(btnDbSettings)
             btnDbSettings.BringToFront()
+
+            ' Izinkan full-size (maximize / resize) dengan kartu putih rapi di tengah
+            UiHelper.WrapInCenteredAuthCard(Me, New Size(444, 352))
+            Me.ClientSize = New Size(500, 410)
+            Me.MinimumSize = New Size(476, 404)
         End If
 
+        lblDbStatus.Text = "Status DB: Memeriksa koneksi..."
+        lblDbStatus.ForeColor = UiHelper.TextMutedColor
+        btnInitDb.Visible = False
         txtUsername.Focus()
     End Sub
 
