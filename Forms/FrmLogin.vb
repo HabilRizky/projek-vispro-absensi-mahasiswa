@@ -6,6 +6,9 @@ Imports System.Threading.Tasks
 ''' </summary>
 Public Class FrmLogin
     <Browsable(False), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)>
+    Public Property LoggedInIdUser As Integer = 0
+
+    <Browsable(False), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)>
     Public Property LoggedInUsername As String = String.Empty
 
     <Browsable(False), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)>
@@ -49,9 +52,12 @@ Public Class FrmLogin
                 Return
             End If
 
+            LoggedInIdUser = Convert.ToInt32(userRow("IdUser"))
             LoggedInUsername = Convert.ToString(userRow("Username"))
             LoggedInNamaLengkap = Convert.ToString(userRow("NamaLengkap"))
             LoggedInRole = Convert.ToString(userRow("Role"))
+            SessionContext.SetSession(LoggedInIdUser, LoggedInUsername, LoggedInNamaLengkap, LoggedInRole)
+            DatabaseHelper.LogActivity("Autentikasi", "Login", $"Pengguna '{LoggedInUsername}' ({LoggedInRole}) masuk ke sistem.")
 
             Me.DialogResult = DialogResult.OK
             Me.Close()
@@ -89,11 +95,8 @@ Public Class FrmLogin
         Dim result = Await Task.Run(
             Function()
                 Dim dbError As String = String.Empty
-                If DatabaseHelper.TestConnectionWithMessage(dbError) Then
-                    Return (Success:=True, LabelText:=$"Status DB: Terhubung ({DatabaseHelper.ActiveEngineLabel})", ErrorText:=String.Empty)
-                End If
                 If DatabaseHelper.EnsureDatabaseInitialized(dbError) Then
-                    Return (Success:=True, LabelText:=$"Status DB: Siap ({DatabaseHelper.ActiveEngineLabel})", ErrorText:=String.Empty)
+                    Return (Success:=True, LabelText:=$"Status DB: Terhubung ({DatabaseHelper.ActiveEngineLabel})", ErrorText:=String.Empty)
                 End If
                 Return (Success:=False, LabelText:="Status DB: Belum terhubung", ErrorText:=dbError)
             End Function)

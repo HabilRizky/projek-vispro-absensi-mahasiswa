@@ -15,6 +15,48 @@ Public NotInheritable Class UiHelper
     Public Shared ReadOnly DangerColor As Color = Color.FromArgb(220, 38, 38)         ' Merah Alpa
     Public Shared ReadOnly TextPrimaryColor As Color = Color.FromArgb(15, 23, 42)
     Public Shared ReadOnly TextMutedColor As Color = Color.FromArgb(100, 116, 139)
+    Public Shared ReadOnly BadgeFont As New Font("Segoe UI", 9.0F, FontStyle.Bold)
+
+    Public Shared Sub ApplyStatusBadgeCellStyle(cellStyle As DataGridViewCellStyle, statusText As String)
+        If cellStyle Is Nothing Then Return
+        Select Case statusText
+            Case "Hadir", "Memenuhi UAS", "Mahasiswa"
+                cellStyle.BackColor = Color.FromArgb(220, 252, 231)
+                cellStyle.ForeColor = Color.FromArgb(21, 128, 61)
+                cellStyle.Font = BadgeFont
+            Case "Izin", "Dosen"
+                cellStyle.BackColor = Color.FromArgb(219, 234, 254)
+                cellStyle.ForeColor = Color.FromArgb(30, 64, 175)
+                cellStyle.Font = BadgeFont
+            Case "Sakit", "Belum Ada Data"
+                cellStyle.BackColor = Color.FromArgb(254, 243, 199)
+                cellStyle.ForeColor = Color.FromArgb(180, 83, 9)
+                cellStyle.Font = BadgeFont
+            Case "Alpa", "Peringatan (<75%)"
+                cellStyle.BackColor = Color.FromArgb(254, 226, 226)
+                cellStyle.ForeColor = Color.FromArgb(185, 28, 28)
+                cellStyle.Font = BadgeFont
+            Case "Admin"
+                cellStyle.BackColor = Color.FromArgb(237, 233, 254)
+                cellStyle.ForeColor = Color.FromArgb(109, 40, 217)
+                cellStyle.Font = BadgeFont
+        End Select
+    End Sub
+
+    Public Shared Function CreateFlatButton(text As String, backColor As Color, foreColor As Color, width As Integer, Optional height As Integer = 32) As Button
+        Dim btn As New Button() With {
+            .Text = text,
+            .BackColor = backColor,
+            .ForeColor = foreColor,
+            .FlatStyle = FlatStyle.Flat,
+            .Font = New Font("Segoe UI", 9.0F, FontStyle.Bold),
+            .Cursor = Cursors.Hand,
+            .Size = New Size(width, height),
+            .UseVisualStyleBackColor = False
+        }
+        btn.FlatAppearance.BorderSize = 0
+        Return btn
+    End Function
 
     Public Shared Sub ShowInfo(message As String, Optional title As String = "Informasi")
         MessageBox.Show(message, title, MessageBoxButtons.OK, MessageBoxIcon.Information)

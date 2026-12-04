@@ -9,11 +9,19 @@ Aplikasi desktop **Sistem Absensi Mahasiswa** berbasis **Visual Basic .NET (VB.N
 **Sistem Absensi Mahasiswa** memudahkan pengelolaan data mahasiswa, daftar mata kuliah, pencatatan kehadiran per pertemuan dan tanggal, hingga pemantauan persentase kehadiran dan ekspor rekap absensi secara persisten pada database relasional **SQL Server LocalDB**.
 
 ### Fitur Utama
-- **Autentikasi & Registrasi Akun (`FrmLogin` & `FrmRegister` — Fitur Bonus):** Login petugas/dosen/mahasiswa beserta pendaftaran akun baru yang tersimpan ke database.
-- **Dashboard Ringkasan (`FrmMain`):** Navigasi sidebar multi-form terpadu, 4 kartu statistik (Total Mahasiswa, Total Mata Kuliah, Total Kehadiran Hadir, Tingkat Kehadiran `%`), dan tabel absensi terbaru.
-- **Manajemen Data Mahasiswa (`FrmMahasiswa`):** CRUD lengkap (`NIM`, `Nama`, `ProgramStudi`, `Angkatan`, `Email`, `NoHp`), validasi input & duplikasi NIM, pencarian real-time, filter Program Studi, konfirmasi `MessageBox`, serta proteksi Foreign Key.
-- **Manajemen Mata Kuliah (`FrmMataKuliah`):** CRUD lengkap (`KodeMk`, `NamaMk`, `Sks`, `Semester`, `DosenPengampu`), validasi kode unik, SKS & semester, pencarian real-time, filter Semester, dan proteksi Foreign Key.
-- **Pencatatan & Rekap Absensi (`FrmAbsensi`):** CRUD transaksi kehadiran (`Hadir`, `Izin`, `Sakit`, `Alpa`) berelasi `INNER JOIN` dengan Mahasiswa dan Mata Kuliah, validasi anti-duplikat absensi per hari, 4 kartu ringkasan status klikable, filter Mata Kuliah/Status/Rentang Tanggal, serta fitur bonus **Ekspor CSV**.
+- **Autentikasi, Registrasi, RBAC & Ubah Password (`FrmLogin`, `FrmRegister`, `FrmUbahPassword`):** Login multi-role (`Admin`, `Dosen`, `Mahasiswa`) dengan kontrol hak akses otomatis (Role-Based Access Control), pendaftaran akun mahasiswa baru, dan dialog ganti password mandiri.
+- **Dashboard Analitik & Aksi Cepat (`FrmMain`):** Navigasi sidebar terpadu, jam & tanggal real-time, pintasan keyboard (`Ctrl+1..7`, `F5`), 4 kartu statistik KPI, **grafik distribusi status kehadiran**, indikator **peringatan kelayakan UAS (<75%)**, panel **Aksi Cepat**, dan tabel absensi terbaru ber-badge warna.
+- **Manajemen Data Mahasiswa (`FrmMahasiswa` & `FrmDetailMahasiswa`):** CRUD lengkap (`NIM`, `Nama`, `ProgramStudi`, `Angkatan`, `Email`, `NoHp`), validasi input & duplikasi NIM, pencarian real-time, filter Program Studi & **Angkatan**, **Impor CSV massal**, **Ekspor CSV**, **kartu riwayat kehadiran per mahasiswa (double-click / tombol Riwayat Absen)**, serta proteksi Foreign Key.
+- **Manajemen Mata Kuliah (`FrmMataKuliah`):** CRUD lengkap (`KodeMk`, `NamaMk`, `Sks`, `Semester`, `DosenPengampu`), validasi kode unik, pencarian real-time, filter Semester, perhitungan **Total SKS**, **Ekspor CSV**, dan proteksi Foreign Key.
+- **Jadwal Perkuliahan (`FrmJadwalKuliah`):** CRUD jadwal per hari, jam mulai–selesai, ruangan, dan kelas; **deteksi bentrok ruangan & waktu otomatis**; ekspor CSV; serta tombol **Mulai Absensi Kelas** yang langsung membuka absensi massal untuk mata kuliah tersebut.
+- **Pencatatan Absensi Individual (`FrmAbsensi`):** CRUD transaksi kehadiran (`Hadir`, `Izin`, `Sakit`, `Alpa`) berelasi `INNER JOIN`, validasi anti-duplikat harian, 4 kartu status klikable, filter MK/Status/**Pertemuan Ke**/Rentang Tanggal, **Pratinjau & Cetak Laporan**, pintasan Absensi Massal, dan **Ekspor CSV**.
+- **Absensi Massal Per Kelas (`FrmAbsensiMassal`):** Pencatatan kehadiran seluruh mahasiswa satu kelas dalam satu layar dengan tombol cepat (`Semua Hadir`, `Semua Izin`, `Semua Alpa`), pra-isi data tersimpan (auto insert/update), filter Prodi, dan penghitung status real-time.
+- **Rekap, Analitik Grafik & Kelayakan UAS (`FrmRekapLaporan`):**
+  - Rekap persentase kehadiran per mahasiswa dengan deteksi otomatis status **Memenuhi UAS (>=75%)** vs **Peringatan (<75%)**.
+  - Tab **Analitik & Grafik Per Mata Kuliah** dengan grafik batang GDI+ dan garis batas UAS 75%.
+  - **Pratinjau & Cetak Laporan (`PrintPreviewDialog`)**, **Ekspor CSV**, serta **Ekspor Laporan HTML Siap Cetak**.
+- **Manajemen Pengguna (`FrmManajemenUser` — Khusus Admin):** Tambah/ubah akun Admin, Dosen, dan Mahasiswa, reset password, serta proteksi agar Admin terakhir dan akun aktif tidak dapat dihapus.
+- **Log Aktivitas & Backup Data Sistem (`FrmLogAktivitas`):** Audit trail otomatis seluruh aktivitas pengguna (login, CRUD, ekspor, backup) beserta filter modul, ekspor log CSV, dan **Backup Data Sistem** (mencadangkan seluruh tabel ke folder lokal).
 
 ---
 

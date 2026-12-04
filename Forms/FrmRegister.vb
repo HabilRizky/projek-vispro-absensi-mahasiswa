@@ -64,6 +64,7 @@ Public Class FrmRegister
             Dim prodi As String = If(cmbProdi.SelectedItem IsNot Nothing, cmbProdi.SelectedItem.ToString(), "Teknik Informatika")
             If DatabaseHelper.RegisterAccount(username, txtPassword.Text, txtNamaLengkap.Text, "Mahasiswa", txtNim.Text, prodi, CInt(numAngkatan.Value)) Then
                 RegisteredUsername = username
+                DatabaseHelper.LogActivity("Autentikasi", "Registrasi", $"Akun mahasiswa baru '{username}' (NIM {txtNim.Text.Trim()}) didaftarkan.")
                 UiHelper.ShowInfo($"Akun '{username}' berhasil didaftarkan! Silakan login.", "Pendaftaran Berhasil")
                 Me.DialogResult = DialogResult.OK
                 Me.Close()

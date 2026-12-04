@@ -4,7 +4,7 @@ Imports Microsoft.Data.SqlClient
 ''' Repository CRUD untuk tabel Mahasiswa (Modul Annisa).
 ''' </summary>
 Public Class MahasiswaRepository
-    Public Function GetAll(Optional keyword As String = "", Optional programStudi As String = "Semua") As DataTable
+    Public Function GetAll(Optional keyword As String = "", Optional programStudi As String = "Semua", Optional angkatanFilter As Integer = 0) As DataTable
         Dim sql As String =
             "SELECT IdMahasiswa, Nim, Nama, ProgramStudi, Angkatan, Email, NoHp " &
             "FROM Mahasiswa WHERE 1=1 "
@@ -20,8 +20,43 @@ Public Class MahasiswaRepository
             params.Add(New SqlParameter("@Prodi", programStudi.Trim()))
         End If
 
+        If angkatanFilter > 0 Then
+            sql &= "AND Angkatan = @Angkatan "
+            params.Add(New SqlParameter("@Angkatan", angkatanFilter))
+        End If
+
         sql &= "ORDER BY Nim ASC"
         Return DatabaseHelper.ExecuteQuery(sql, params.ToArray())
+    End Function
+
+    Public Function GetDistinctAngkatan() As List(Of Integer)
+        Dim list As New List(Of Integer)()
+        Dim dt As DataTable = DatabaseHelper.ExecuteQuery("SELECT DISTINCT Angkatan FROM Mahasiswa ORDER BY Angkatan DESC")
+        For Each row As DataRow In dt.Rows
+            list.Add(Convert.ToInt32(row("Angkatan")))
+        Next
+        Return list
+    End Function
+
+    Public Function BulkInsertOrSkip(items As IEnumerable(Of Mahasiswa), ByRef skippedCount As Integer) As Integer
+        Dim inserted As Integer = 0
+        skippedCount = 0
+        For Each m As Mahasiswa In items
+            If String.IsNullOrWhiteSpace(m.Nim) OrElse String.IsNullOrWhiteSpace(m.Nama) Then
+                skippedCount += 1
+                Continue For
+            End If
+            If IsNimExists(m.Nim, 0) Then
+                skippedCount += 1
+                Continue For
+            End If
+            If Insert(m) Then
+                inserted += 1
+            Else
+                skippedCount += 1
+            End If
+        Next
+        Return inserted
     End Function
 
     Public Function Insert(mhs As Mahasiswa) As Boolean

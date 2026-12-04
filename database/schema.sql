@@ -89,3 +89,44 @@ IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_Absensi_Tanggal_Statu
     CREATE INDEX IX_Absensi_Tanggal_Status ON dbo.Absensi(Tanggal DESC, StatusKehadiran);
 GO
 
+-- 5. Tabel JadwalKuliah (Jadwal Perkuliahan per Mata Kuliah & Ruangan)
+IF OBJECT_ID(N'dbo.JadwalKuliah', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.JadwalKuliah (
+        IdJadwal      INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_JadwalKuliah PRIMARY KEY,
+        IdMataKuliah  INT               NOT NULL,
+        Hari          NVARCHAR(20)      NOT NULL CONSTRAINT CK_Jadwal_Hari CHECK (Hari IN (N'Senin', N'Selasa', N'Rabu', N'Kamis', N'Jumat', N'Sabtu')),
+        JamMulai      NVARCHAR(5)       NOT NULL,
+        JamSelesai    NVARCHAR(5)       NOT NULL,
+        Ruangan       NVARCHAR(50)      NOT NULL,
+        Kelas         NVARCHAR(20)      NOT NULL CONSTRAINT DF_Jadwal_Kelas DEFAULT (N'A'),
+
+        CONSTRAINT FK_Jadwal_MataKuliah FOREIGN KEY (IdMataKuliah)
+            REFERENCES dbo.MataKuliah(IdMataKuliah) ON DELETE CASCADE
+    );
+END
+GO
+
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_Jadwal_Hari_Ruangan' AND object_id = OBJECT_ID(N'dbo.JadwalKuliah'))
+    CREATE INDEX IX_Jadwal_Hari_Ruangan ON dbo.JadwalKuliah(Hari, Ruangan);
+GO
+
+-- 6. Tabel AuditLog (Rekam Jejak Aktivitas Pengguna)
+IF OBJECT_ID(N'dbo.AuditLog', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.AuditLog (
+        IdLog     INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_AuditLog PRIMARY KEY,
+        Waktu     NVARCHAR(25)      NOT NULL,
+        Username  NVARCHAR(50)      NOT NULL,
+        Role      NVARCHAR(30)      NOT NULL,
+        Modul     NVARCHAR(50)      NOT NULL,
+        Aksi      NVARCHAR(40)      NOT NULL,
+        Detail    NVARCHAR(300)     NULL
+    );
+END
+GO
+
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_AuditLog_Waktu' AND object_id = OBJECT_ID(N'dbo.AuditLog'))
+    CREATE INDEX IX_AuditLog_Waktu ON dbo.AuditLog(IdLog DESC);
+GO
+

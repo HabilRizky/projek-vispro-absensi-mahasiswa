@@ -113,3 +113,40 @@ IF NOT EXISTS (SELECT 1 FROM dbo.Absensi WHERE IdMahasiswa = @M2 AND IdMataKulia
     VALUES (@M2, @MK3, @Tgl2Hari, 12, N'Hadir', N'Presentasi kelompok');
 GO
 
+-- 5. Seed JadwalKuliah (5 Jadwal Perkuliahan)
+DECLARE @JMK1 INT = (SELECT IdMataKuliah FROM dbo.MataKuliah WHERE KodeMk = N'IF301');
+DECLARE @JMK2 INT = (SELECT IdMataKuliah FROM dbo.MataKuliah WHERE KodeMk = N'IF302');
+DECLARE @JMK3 INT = (SELECT IdMataKuliah FROM dbo.MataKuliah WHERE KodeMk = N'SI303');
+DECLARE @JMK4 INT = (SELECT IdMataKuliah FROM dbo.MataKuliah WHERE KodeMk = N'IF204');
+DECLARE @JMK5 INT = (SELECT IdMataKuliah FROM dbo.MataKuliah WHERE KodeMk = N'SI205');
+
+IF NOT EXISTS (SELECT 1 FROM dbo.JadwalKuliah)
+BEGIN
+    IF @JMK1 IS NOT NULL
+        INSERT INTO dbo.JadwalKuliah (IdMataKuliah, Hari, JamMulai, JamSelesai, Ruangan, Kelas)
+        VALUES (@JMK1, N'Senin', N'08:00', N'10:30', N'Lab Komputer 1', N'TI-5A');
+    IF @JMK2 IS NOT NULL
+        INSERT INTO dbo.JadwalKuliah (IdMataKuliah, Hari, JamMulai, JamSelesai, Ruangan, Kelas)
+        VALUES (@JMK2, N'Selasa', N'10:30', N'13:00', N'Lab Basis Data', N'TI-5A');
+    IF @JMK3 IS NOT NULL
+        INSERT INTO dbo.JadwalKuliah (IdMataKuliah, Hari, JamMulai, JamSelesai, Ruangan, Kelas)
+        VALUES (@JMK3, N'Rabu', N'08:00', N'10:30', N'Ruang 302', N'SI-5B');
+    IF @JMK4 IS NOT NULL
+        INSERT INTO dbo.JadwalKuliah (IdMataKuliah, Hari, JamMulai, JamSelesai, Ruangan, Kelas)
+        VALUES (@JMK4, N'Kamis', N'13:00', N'16:00', N'Lab Pemrograman 2', N'TI-3A');
+    IF @JMK5 IS NOT NULL
+        INSERT INTO dbo.JadwalKuliah (IdMataKuliah, Hari, JamMulai, JamSelesai, Ruangan, Kelas)
+        VALUES (@JMK5, N'Jumat', N'09:00', N'11:30', N'Lab Jaringan', N'SI-4A');
+END
+GO
+
+-- 6. Seed AuditLog Awal
+IF NOT EXISTS (SELECT 1 FROM dbo.AuditLog)
+BEGIN
+    INSERT INTO dbo.AuditLog (Waktu, Username, Role, Modul, Aksi, Detail)
+    VALUES
+    (CONVERT(NVARCHAR(19), GETDATE(), 120), N'admin', N'Admin', N'Sistem', N'Inisialisasi', N'Database awal dan data contoh berhasil dimuat.'),
+    (CONVERT(NVARCHAR(19), GETDATE(), 120), N'dosen', N'Dosen', N'Absensi', N'Simpan Massal', N'Mencatat kehadiran pertemuan ke-14 mata kuliah IF301.');
+END
+GO
+

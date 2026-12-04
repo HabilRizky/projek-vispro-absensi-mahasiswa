@@ -2,9 +2,11 @@ Imports System.IO
 Imports System.Text
 
 ''' <summary>
-''' Form Transaksi Absensi &amp; Rekap Kehadiran — Modul Tiwy (CRUD JOIN, anti-duplikat harian, kartu status klikable, filter, ekspor CSV).
+''' Form Transaksi Absensi &amp; Rekap Kehadiran — Modul Tiwy (CRUD JOIN, anti-duplikat harian, kartu status klikable, filter MK/Status/Pertemuan/Tanggal, Cetak, Absensi Massal, ekspor CSV).
 ''' </summary>
 Public Class FrmAbsensi
+    Public Event OpenAbsensiMassalRequested()
+
     Private ReadOnly _absensiRepo As New AbsensiRepository()
     Private ReadOnly _mhsRepo As New MahasiswaRepository()
     Private ReadOnly _mkRepo As New MataKuliahRepository()
@@ -13,21 +15,93 @@ Public Class FrmAbsensi
     Private _selectedId As Integer = 0
     Private _isInitializing As Boolean = True
 
+    Private lblFilterPertemuan As Label
+    Private cmbFilterPertemuan As ComboBox
+    Private btnAbsensiMassal As Button
+    Private btnCetak As Button
+
     Private Sub FrmAbsensi_Load(sender As Object, e As EventArgs) Handles MyBase.Load
         _isInitializing = True
         UiHelper.StyleDataGridView(dgvAbsensi)
+        InitializeExtraControls()
         WireStatusCards()
 
         cmbStatus.SelectedIndex = 0
         cmbFilterStatus.SelectedIndex = 0
+        cmbFilterPertemuan.SelectedIndex = 0
         dtpDari.Value = DateTime.Today.AddDays(-7)
         dtpSampai.Value = DateTime.Today
 
         LoadLookupSources()
+        ApplyRolePermissions()
         _isInitializing = False
 
         ResetForm()
         LoadData()
+    End Sub
+
+    Private Sub InitializeExtraControls()
+        ' Tambah tombol Absensi Massal & Cetak Laporan di sebelah kanan pnlFormCard
+        btnExportCsv.Size = New Size(112, 32)
+        btnExportCsv.Location = New Point(774, 144)
+
+        btnCetak = UiHelper.CreateFlatButton("Cetak", UiHelper.SidebarColor, Color.White, 82, 32)
+        btnCetak.Anchor = AnchorStyles.Top Or AnchorStyles.Right
+        btnCetak.Location = New Point(684, 144)
+
+        btnAbsensiMassal = UiHelper.CreateFlatButton("Absensi Massal", UiHelper.InfoColor, Color.White, 128, 32)
+        btnAbsensiMassal.Anchor = AnchorStyles.Top Or AnchorStyles.Right
+        btnAbsensiMassal.Location = New Point(548, 144)
+
+        pnlFormCard.Controls.AddRange({btnAbsensiMassal, btnCetak})
+
+        ' Rapikan search bar untuk menambah Filter Pertemuan Ke
+        txtCari.Size = New Size(104, 23)
+        lblFilterMk.Location = New Point(146, 10)
+        cmbFilterMk.Location = New Point(174, 6)
+        cmbFilterMk.Size = New Size(128, 23)
+        lblFilterStatus.Location = New Point(308, 10)
+        cmbFilterStatus.Location = New Point(352, 6)
+        cmbFilterStatus.Size = New Size(74, 23)
+
+        lblFilterPertemuan = New Label() With {
+            .AutoSize = True,
+            .Font = New Font("Segoe UI", 8.75F, FontStyle.Bold),
+            .Location = New Point(432, 10),
+            .Text = "Ptm:"
+        }
+        cmbFilterPertemuan = New ComboBox() With {
+            .DropDownStyle = ComboBoxStyle.DropDownList,
+            .Font = New Font("Segoe UI", 9.0F),
+            .Location = New Point(464, 6),
+            .Size = New Size(66, 23)
+        }
+        cmbFilterPertemuan.Items.Add("Semua")
+        For i As Integer = 1 To 16
+            cmbFilterPertemuan.Items.Add(i.ToString())
+        Next
+
+        chkFilterTanggal.Location = New Point(536, 9)
+        dtpDari.Location = New Point(580, 6)
+        dtpDari.Size = New Size(94, 23)
+        dtpSampai.Location = New Point(678, 6)
+        dtpSampai.Size = New Size(94, 23)
+        btnResetFilter.Location = New Point(778, 5)
+        btnResetFilter.Size = New Size(64, 25)
+
+        pnlSearchBar.Controls.AddRange({lblFilterPertemuan, cmbFilterPertemuan})
+
+        AddHandler cmbFilterPertemuan.SelectedIndexChanged, Sub(s, e)
+                                                                If Not _isInitializing Then LoadData()
+                                                            End Sub
+        AddHandler btnAbsensiMassal.Click, Sub(s, e) RaiseEvent OpenAbsensiMassalRequested()
+        AddHandler btnCetak.Click, AddressOf btnCetak_Click
+    End Sub
+
+    Private Sub ApplyRolePermissions()
+        If SessionContext.IsMahasiswa Then
+            pnlFormCard.Visible = False
+        End If
     End Sub
 
     Private Sub WireStatusCards()
@@ -86,8 +160,12 @@ Public Class FrmAbsensi
             Dim statusFilter As String = If(cmbFilterStatus.SelectedItem IsNot Nothing, cmbFilterStatus.SelectedItem.ToString(), "Semua")
             Dim tglDari As DateTime? = If(chkFilterTanggal.Checked, dtpDari.Value.Date, CType(Nothing, DateTime?))
             Dim tglSampai As DateTime? = If(chkFilterTanggal.Checked, dtpSampai.Value.Date, CType(Nothing, DateTime?))
+            Dim ptmFilter As Integer = 0
+            If cmbFilterPertemuan IsNot Nothing AndAlso cmbFilterPertemuan.SelectedIndex > 0 Then
+                Integer.TryParse(cmbFilterPertemuan.SelectedItem.ToString(), ptmFilter)
+            End If
 
-            Dim dt As DataTable = _absensiRepo.GetAll(txtCari.Text, idMkFilter, statusFilter, tglDari, tglSampai)
+            Dim dt As DataTable = _absensiRepo.GetAll(txtCari.Text, idMkFilter, statusFilter, tglDari, tglSampai, ptmFilter)
             dgvAbsensi.DataSource = dt
 
             For Each hidden As String In {"IdAbsensi", "IdMahasiswa", "IdMataKuliah"}
@@ -212,6 +290,7 @@ Public Class FrmAbsensi
                 .Keterangan = txtKeterangan.Text.Trim()
             }
             If _absensiRepo.Insert(item) Then
+                DatabaseHelper.LogActivity("Absensi", "Tambah", $"Mhs={cmbMahasiswa.Text}, MK={cmbMataKuliah.Text}, Status={item.StatusKehadiran}, Ptm={item.PertemuanKe}")
                 UiHelper.ShowInfo("Data absensi berhasil disimpan.")
                 LoadData()
                 ResetForm()
@@ -238,6 +317,7 @@ Public Class FrmAbsensi
                 .Keterangan = txtKeterangan.Text.Trim()
             }
             If _absensiRepo.Update(item) Then
+                DatabaseHelper.LogActivity("Absensi", "Ubah", $"IdAbsensi={item.IdAbsensi}, Status={item.StatusKehadiran}, Ptm={item.PertemuanKe}")
                 UiHelper.ShowInfo("Data absensi berhasil diperbarui.")
                 LoadData()
                 ResetForm()
@@ -255,6 +335,7 @@ Public Class FrmAbsensi
         If Not UiHelper.ConfirmDelete("catatan absensi terpilih") Then Return
         Try
             If _absensiRepo.Delete(_selectedId) Then
+                DatabaseHelper.LogActivity("Absensi", "Hapus", $"IdAbsensi={_selectedId} dihapus.")
                 UiHelper.ShowInfo("Catatan absensi berhasil dihapus.")
                 LoadData()
                 ResetForm()
@@ -279,6 +360,7 @@ Public Class FrmAbsensi
             If sfd.ShowDialog(Me) <> DialogResult.OK Then Return
             Try
                 ExportDataGridViewToCsv(dgvAbsensi, sfd.FileName)
+                DatabaseHelper.LogActivity("Absensi", "Ekspor CSV", $"Ekspor rekap absensi ke {sfd.FileName}")
                 UiHelper.ShowInfo($"Rekap absensi berhasil diekspor ke:{Environment.NewLine}{sfd.FileName}", "Ekspor Berhasil")
             Catch ex As Exception
                 UiHelper.ShowError($"Gagal mengekspor CSV: {ex.Message}")
@@ -338,10 +420,16 @@ Public Class FrmAbsensi
         If chkFilterTanggal.Checked Then LoadData()
     End Sub
 
+    Private Sub btnCetak_Click(sender As Object, e As EventArgs)
+        Dim subTitle As String = $"MK: {cmbFilterMk.Text} | Status: {cmbFilterStatus.Text} | Pertemuan: {cmbFilterPertemuan.Text}"
+        ReportHelper.ShowPrintPreview(Me, dgvAbsensi, "Laporan Catatan Absensi Mahasiswa", subTitle)
+    End Sub
+
     Private Sub btnResetFilter_Click(sender As Object, e As EventArgs) Handles btnResetFilter.Click
         txtCari.Clear()
         cmbFilterMk.SelectedIndex = 0
         cmbFilterStatus.SelectedIndex = 0
+        If cmbFilterPertemuan IsNot Nothing AndAlso cmbFilterPertemuan.Items.Count > 0 Then cmbFilterPertemuan.SelectedIndex = 0
         chkFilterTanggal.Checked = False
         LoadData()
     End Sub

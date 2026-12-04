@@ -1,4 +1,5 @@
 Imports System.IO
+Imports System.Text
 Imports System.Text.RegularExpressions
 Imports Microsoft.Data.SqlClient
 Imports Microsoft.Data.Sqlite
@@ -11,7 +12,12 @@ Public Class DashboardSummary
     Public Property TotalMataKuliah As Integer
     Public Property TotalAbsensi As Integer
     Public Property TotalHadir As Integer
+    Public Property TotalIzin As Integer
+    Public Property TotalSakit As Integer
+    Public Property TotalAlpa As Integer
     Public Property PersentaseHadir As Double
+    Public Property JumlahPeringatanUas As Integer
+    Public Property TotalJadwal As Integer
 End Class
 
 ''' <summary>
@@ -273,9 +279,127 @@ Public NotInheritable Class DatabaseHelper
         summary.TotalMataKuliah = Convert.ToInt32(ExecuteScalar("SELECT COUNT(*) FROM MataKuliah"))
         summary.TotalAbsensi = Convert.ToInt32(ExecuteScalar("SELECT COUNT(*) FROM Absensi"))
         summary.TotalHadir = Convert.ToInt32(ExecuteScalar("SELECT COUNT(*) FROM Absensi WHERE StatusKehadiran = 'Hadir'"))
+        summary.TotalIzin = Convert.ToInt32(ExecuteScalar("SELECT COUNT(*) FROM Absensi WHERE StatusKehadiran = 'Izin'"))
+        summary.TotalSakit = Convert.ToInt32(ExecuteScalar("SELECT COUNT(*) FROM Absensi WHERE StatusKehadiran = 'Sakit'"))
+        summary.TotalAlpa = Convert.ToInt32(ExecuteScalar("SELECT COUNT(*) FROM Absensi WHERE StatusKehadiran = 'Alpa'"))
         summary.PersentaseHadir = If(summary.TotalAbsensi > 0, Math.Round((summary.TotalHadir * 100.0) / summary.TotalAbsensi, 1), 0.0)
+        summary.TotalJadwal = Convert.ToInt32(ExecuteScalar("SELECT COUNT(*) FROM JadwalKuliah"))
+
+        Dim dtPerMhs As DataTable = ExecuteQuery(
+            "SELECT IdMahasiswa, COUNT(*) AS Total, " &
+            "SUM(CASE WHEN StatusKehadiran = 'Hadir' THEN 1 ELSE 0 END) AS Hadir " &
+            "FROM Absensi GROUP BY IdMahasiswa")
+        Dim warnCount As Integer = 0
+        For Each row As DataRow In dtPerMhs.Rows
+            Dim tot As Integer = Convert.ToInt32(row("Total"))
+            Dim hdr As Integer = Convert.ToInt32(row("Hadir"))
+            If tot > 0 AndAlso ((hdr * 100.0) / tot) < 75.0 Then
+                warnCount += 1
+            End If
+        Next
+        summary.JumlahPeringatanUas = warnCount
         Return summary
     End Function
+
+    Public Shared Sub LogActivity(modul As String, aksi As String, detail As String)
+        Try
+            EnsureReadyInternal()
+            Const sql As String =
+                "INSERT INTO AuditLog (Waktu, Username, Role, Modul, Aksi, Detail) " &
+                "VALUES (@Waktu, @Username, @Role, @Modul, @Aksi, @Detail)"
+            ExecuteNonQuery(sql, {
+                New SqlParameter("@Waktu", DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss")),
+                New SqlParameter("@Username", If(String.IsNullOrWhiteSpace(SessionContext.Username), "system", SessionContext.Username)),
+                New SqlParameter("@Role", If(String.IsNullOrWhiteSpace(SessionContext.Role), "System", SessionContext.Role)),
+                New SqlParameter("@Modul", If(String.IsNullOrWhiteSpace(modul), "Sistem", modul.Trim())),
+                New SqlParameter("@Aksi", If(String.IsNullOrWhiteSpace(aksi), "Aksi", aksi.Trim())),
+                New SqlParameter("@Detail", If(String.IsNullOrWhiteSpace(detail), String.Empty, detail.Trim()))
+            })
+        Catch
+            ' Jangan sampai gagal mencatat log mengganggu transaksi utama
+        End Try
+    End Sub
+
+    Public Shared Function ChangePassword(idUser As Integer, oldPassword As String, newPassword As String, ByRef errorMessage As String) As Boolean
+        errorMessage = String.Empty
+        Dim matchCount As Integer = Convert.ToInt32(ExecuteScalar(
+            "SELECT COUNT(*) FROM Users WHERE IdUser = @IdUser AND Password = @OldPassword",
+            {
+                New SqlParameter("@IdUser", idUser),
+                New SqlParameter("@OldPassword", oldPassword)
+            }))
+        If matchCount = 0 Then
+            errorMessage = "Password lama tidak sesuai."
+            Return False
+        End If
+
+        Dim updated As Integer = ExecuteNonQuery(
+            "UPDATE Users SET Password = @NewPassword WHERE IdUser = @IdUser",
+            {
+                New SqlParameter("@NewPassword", newPassword),
+                New SqlParameter("@IdUser", idUser)
+            })
+        If updated > 0 Then
+            LogActivity("Keamanan", "Ganti Password", $"Pengguna '{SessionContext.Username}' mengganti password.")
+            Return True
+        End If
+        errorMessage = "Gagal memperbarui password."
+        Return False
+    End Function
+
+    Public Shared Function BackupDatabaseToFolder(baseFolder As String, ByRef createdBackupFolder As String) As Boolean
+        EnsureReadyInternal()
+        Dim folderName As String = $"Backup_Presensiku_{DateTime.Now:yyyyMMdd_HHmmss}"
+        createdBackupFolder = Path.Combine(baseFolder, folderName)
+        Directory.CreateDirectory(createdBackupFolder)
+
+        Dim tables As (Name As String, Sql As String)() = {
+            ("Users", "SELECT IdUser, Username, NamaLengkap, Role FROM Users ORDER BY IdUser"),
+            ("Mahasiswa", "SELECT IdMahasiswa, Nim, Nama, ProgramStudi, Angkatan, Email, NoHp FROM Mahasiswa ORDER BY IdMahasiswa"),
+            ("MataKuliah", "SELECT IdMataKuliah, KodeMk, NamaMk, Sks, Semester, DosenPengampu FROM MataKuliah ORDER BY IdMataKuliah"),
+            ("JadwalKuliah", "SELECT IdJadwal, IdMataKuliah, Hari, JamMulai, JamSelesai, Ruangan, Kelas FROM JadwalKuliah ORDER BY IdJadwal"),
+            ("Absensi", "SELECT IdAbsensi, IdMahasiswa, IdMataKuliah, Tanggal, PertemuanKe, StatusKehadiran, Keterangan FROM Absensi ORDER BY IdAbsensi"),
+            ("AuditLog", "SELECT IdLog, Waktu, Username, Role, Modul, Aksi, Detail FROM AuditLog ORDER BY IdLog DESC")
+        }
+
+        For Each tbl In tables
+            Dim dt As DataTable = ExecuteQuery(tbl.Sql)
+            ExportDataTableToCsvFile(dt, Path.Combine(createdBackupFolder, $"{tbl.Name}.csv"))
+        Next
+
+        If _useSqliteFallback AndAlso File.Exists(SqliteFilePath) Then
+            File.Copy(SqliteFilePath, Path.Combine(createdBackupFolder, "AbsensiMahasiswa.db"), overwrite:=True)
+        End If
+
+        Dim infoText As String =
+            $"Backup Sistem Absensi Mahasiswa (PRESENSIKU){Environment.NewLine}" &
+            $"Waktu Backup : {DateTime.Now:dd/MM/yyyy HH:mm:ss}{Environment.NewLine}" &
+            $"Engine DB    : {ActiveEngineLabel}{Environment.NewLine}" &
+            $"Operator     : {SessionContext.NamaLengkap} ({SessionContext.Role}){Environment.NewLine}"
+        File.WriteAllText(Path.Combine(createdBackupFolder, "backup_info.txt"), infoText, New UTF8Encoding(True))
+
+        LogActivity("Sistem", "Backup Data", $"Backup berhasil disimpan ke {createdBackupFolder}")
+        Return True
+    End Function
+
+    Private Shared Sub ExportDataTableToCsvFile(dt As DataTable, filePath As String)
+        Dim sb As New StringBuilder()
+        sb.AppendLine("sep=;")
+        Dim headers As New List(Of String)()
+        For Each col As DataColumn In dt.Columns
+            headers.Add($"""{col.ColumnName.Replace("""", """""")}""")
+        Next
+        sb.AppendLine(String.Join(";", headers))
+        For Each row As DataRow In dt.Rows
+            Dim vals As New List(Of String)()
+            For Each col As DataColumn In dt.Columns
+                Dim txt As String = Convert.ToString(row(col))
+                vals.Add($"""{txt.Replace("""", """""")}""")
+            Next
+            sb.AppendLine(String.Join(";", vals))
+        Next
+        File.WriteAllText(filePath, sb.ToString(), New UTF8Encoding(True))
+    End Sub
 
     Public Shared Function GetRecentAttendance(Optional topCount As Integer = 12) As DataTable
         EnsureReadyInternal()
@@ -397,6 +521,27 @@ CREATE TABLE IF NOT EXISTS Absensi (
     FOREIGN KEY (IdMahasiswa) REFERENCES Mahasiswa(IdMahasiswa) ON DELETE RESTRICT,
     FOREIGN KEY (IdMataKuliah) REFERENCES MataKuliah(IdMataKuliah) ON DELETE RESTRICT,
     UNIQUE (IdMahasiswa, IdMataKuliah, Tanggal)
+);
+
+CREATE TABLE IF NOT EXISTS JadwalKuliah (
+    IdJadwal INTEGER PRIMARY KEY AUTOINCREMENT,
+    IdMataKuliah INTEGER NOT NULL,
+    Hari TEXT NOT NULL CHECK (Hari IN ('Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu')),
+    JamMulai TEXT NOT NULL,
+    JamSelesai TEXT NOT NULL,
+    Ruangan TEXT NOT NULL,
+    Kelas TEXT NOT NULL DEFAULT 'A',
+    FOREIGN KEY (IdMataKuliah) REFERENCES MataKuliah(IdMataKuliah) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS AuditLog (
+    IdLog INTEGER PRIMARY KEY AUTOINCREMENT,
+    Waktu TEXT NOT NULL,
+    Username TEXT NOT NULL,
+    Role TEXT NOT NULL,
+    Modul TEXT NOT NULL,
+    Aksi TEXT NOT NULL,
+    Detail TEXT NULL
 );"
             Using cmd As New SqliteCommand(ddl, conn)
                 cmd.ExecuteNonQuery()
@@ -450,6 +595,28 @@ INSERT INTO Absensi (IdMahasiswa, IdMataKuliah, Tanggal, PertemuanKe, StatusKeha
 (6, 2, '{t1}', 13, 'Alpa', 'Tanpa keterangan'),
 (1, 3, '{t2}', 12, 'Hadir', 'Presentasi kelompok'),
 (2, 3, '{t2}', 12, 'Hadir', 'Presentasi kelompok');", conn)
+                    cmd.ExecuteNonQuery()
+                End Using
+            End If
+
+            If CLng(New SqliteCommand("SELECT COUNT(*) FROM JadwalKuliah", conn).ExecuteScalar()) = 0 Then
+                Using cmd As New SqliteCommand("
+INSERT INTO JadwalKuliah (IdMataKuliah, Hari, JamMulai, JamSelesai, Ruangan, Kelas) VALUES
+(1, 'Senin', '08:00', '10:30', 'Lab Komputer 1', 'TI-5A'),
+(2, 'Selasa', '10:30', '13:00', 'Lab Basis Data', 'TI-5A'),
+(3, 'Rabu', '08:00', '10:30', 'Ruang 302', 'SI-5B'),
+(4, 'Kamis', '13:00', '16:00', 'Lab Pemrograman 2', 'TI-3A'),
+(5, 'Jumat', '09:00', '11:30', 'Lab Jaringan', 'SI-4A');", conn)
+                    cmd.ExecuteNonQuery()
+                End Using
+            End If
+
+            If CLng(New SqliteCommand("SELECT COUNT(*) FROM AuditLog", conn).ExecuteScalar()) = 0 Then
+                Dim nowStr As String = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss")
+                Using cmd As New SqliteCommand($"
+INSERT INTO AuditLog (Waktu, Username, Role, Modul, Aksi, Detail) VALUES
+('{nowStr}', 'admin', 'Admin', 'Sistem', 'Inisialisasi', 'Database awal dan data contoh berhasil dimuat.'),
+('{nowStr}', 'dosen', 'Dosen', 'Absensi', 'Simpan Massal', 'Mencatat kehadiran pertemuan ke-14 mata kuliah IF301.');", conn)
                     cmd.ExecuteNonQuery()
                 End Using
             End If

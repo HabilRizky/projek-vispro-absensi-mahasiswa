@@ -1,12 +1,19 @@
 ''' <summary>
-''' Form Manajemen Mata Kuliah — Modul Sultan (CRUD, Validasi Kode MK, Filter Semester, Proteksi FK).
+''' Form Manajemen Mata Kuliah — Modul Sultan (CRUD, Validasi Kode MK, Filter Semester, Total SKS, Ekspor CSV, Proteksi FK).
 ''' </summary>
 Public Class FrmMataKuliah
     Private ReadOnly _repo As New MataKuliahRepository()
     Private _selectedId As Integer = 0
+    Private btnExportCsv As Button
 
     Private Sub FrmMataKuliah_Load(sender As Object, e As EventArgs) Handles MyBase.Load
         UiHelper.StyleDataGridView(dgvMataKuliah)
+        btnExportCsv = UiHelper.CreateFlatButton("Ekspor CSV", UiHelper.SuccessColor, Color.White, 125, 32)
+        btnExportCsv.Anchor = AnchorStyles.Top Or AnchorStyles.Right
+        btnExportCsv.Location = New Point(760, 152)
+        pnlFormCard.Controls.Add(btnExportCsv)
+        AddHandler btnExportCsv.Click, AddressOf btnExportCsv_Click
+
         cmbFilterSemester.SelectedIndex = 0
         LoadData()
         ResetForm()
@@ -46,7 +53,11 @@ Public Class FrmMataKuliah
                 dgvMataKuliah.Columns("DosenPengampu").FillWeight = 155
             End If
 
-            lblJumlahData.Text = $"Total: {dt.Rows.Count} mata kuliah"
+            Dim totalSks As Integer = 0
+            For Each r As DataRow In dt.Rows
+                totalSks += Convert.ToInt32(r("Sks"))
+            Next
+            lblJumlahData.Text = $"Total: {dt.Rows.Count} MK | {totalSks} SKS"
         Catch ex As Exception
             UiHelper.ShowError($"Gagal memuat data mata kuliah: {ex.Message}")
         End Try
@@ -103,6 +114,7 @@ Public Class FrmMataKuliah
                 .DosenPengampu = txtDosen.Text.Trim()
             }
             If _repo.Insert(mk) Then
+                DatabaseHelper.LogActivity("Mata Kuliah", "Tambah", $"Menambah MK {mk.KodeMk} - {mk.NamaMk} ({mk.Sks} SKS)")
                 UiHelper.ShowInfo("Data mata kuliah berhasil ditambahkan.")
                 LoadData()
                 ResetForm()
@@ -128,6 +140,7 @@ Public Class FrmMataKuliah
                 .DosenPengampu = txtDosen.Text.Trim()
             }
             If _repo.Update(mk) Then
+                DatabaseHelper.LogActivity("Mata Kuliah", "Ubah", $"Memperbarui MK {mk.KodeMk} - {mk.NamaMk}")
                 UiHelper.ShowInfo("Data mata kuliah berhasil diperbarui.")
                 LoadData()
                 ResetForm()
@@ -149,6 +162,7 @@ Public Class FrmMataKuliah
             End If
             If Not UiHelper.ConfirmDelete($"mata kuliah '{txtNamaMk.Text.Trim()}' ({txtKodeMk.Text.Trim()})") Then Return
             If _repo.Delete(_selectedId) Then
+                DatabaseHelper.LogActivity("Mata Kuliah", "Hapus", $"Menghapus MK {txtKodeMk.Text.Trim()} - {txtNamaMk.Text.Trim()}")
                 UiHelper.ShowInfo("Data mata kuliah berhasil dihapus.")
                 LoadData()
                 ResetForm()
@@ -174,6 +188,19 @@ Public Class FrmMataKuliah
         txtCari.Clear()
         cmbFilterSemester.SelectedIndex = 0
         LoadData()
+    End Sub
+
+    Private Sub btnExportCsv_Click(sender As Object, e As EventArgs)
+        If dgvMataKuliah.Rows.Count = 0 Then
+            UiHelper.ShowWarning("Tidak ada data mata kuliah untuk diekspor.", "Ekspor CSV")
+            Return
+        End If
+        Using sfd As New SaveFileDialog() With {.Filter = "CSV Files (*.csv)|*.csv", .FileName = $"Data_MataKuliah_{DateTime.Now:yyyyMMdd_HHmm}.csv"}
+            If sfd.ShowDialog(Me) <> DialogResult.OK Then Return
+            ReportHelper.ExportDataGridViewToCsv(dgvMataKuliah, sfd.FileName)
+            DatabaseHelper.LogActivity("Mata Kuliah", "Ekspor CSV", $"Ekspor data mata kuliah ke {sfd.FileName}")
+            UiHelper.ShowInfo($"Data mata kuliah berhasil diekspor ke:{Environment.NewLine}{sfd.FileName}", "Ekspor Berhasil")
+        End Using
     End Sub
 
     Private Sub dgvMataKuliah_CellClick(sender As Object, e As DataGridViewCellEventArgs) Handles dgvMataKuliah.CellClick

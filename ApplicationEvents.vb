@@ -91,11 +91,58 @@ Namespace My
 
                 ' 6. Dashboard Summary
                 Dim dash As DashboardSummary = DatabaseHelper.GetDashboardSummary()
-                Dim dashOk As Boolean = dash.TotalMahasiswa >= 6 AndAlso dash.TotalMataKuliah >= 5 AndAlso dash.TotalAbsensi >= 8
-                logs.Add($"[{(If(dashOk, "PASS", "FAIL"))}] Dashboard Ringkasan (Mhs={dash.TotalMahasiswa}, MK={dash.TotalMataKuliah}, Hadir={dash.TotalHadir}/{dash.TotalAbsensi} = {dash.PersentaseHadir}%)")
+                Dim dashOk As Boolean = dash.TotalMahasiswa >= 6 AndAlso dash.TotalMataKuliah >= 5 AndAlso dash.TotalAbsensi >= 8 AndAlso dash.TotalJadwal >= 5
+                logs.Add($"[{(If(dashOk, "PASS", "FAIL"))}] Dashboard Ringkasan & Analitik (Mhs={dash.TotalMahasiswa}, MK={dash.TotalMataKuliah}, Jadwal={dash.TotalJadwal}, Hadir={dash.TotalHadir}/{dash.TotalAbsensi} = {dash.PersentaseHadir}%, PeringatanUAS={dash.JumlahPeringatanUas})")
                 If Not dashOk Then allPassed = False
 
-                ' 7. Render & Capture Real Screenshots for all 6 Forms + CSV Export Test
+                ' 7. Jadwal Kuliah CRUD + Deteksi Bentrok Ruangan
+                Dim jadRepo As New JadwalKuliahRepository()
+                Dim conflictDetected As Boolean = jadRepo.HasRoomConflict("Senin", "Lab Komputer 1", "09:00", "11:00", 0)
+                Dim insJad As Boolean = jadRepo.Insert(New JadwalKuliah() With {
+                    .IdMataKuliah = 1, .Hari = "Sabtu", .JamMulai = "08:00", .JamSelesai = "10:00", .Ruangan = "Ruang Uji 99", .Kelas = "TI-UJI"
+                })
+                Dim foundJad As DataTable = jadRepo.GetAll("Ruang Uji 99", "Sabtu")
+                Dim jadId As Integer = If(foundJad.Rows.Count > 0, Convert.ToInt32(foundJad.Rows(0)("IdJadwal")), 0)
+                Dim delJad As Boolean = jadId > 0 AndAlso jadRepo.Delete(jadId)
+                Dim jadOk As Boolean = conflictDetected AndAlso insJad AndAlso foundJad.Rows.Count = 1 AndAlso delJad
+                logs.Add($"[{(If(jadOk, "PASS", "FAIL"))}] CRUD Jadwal Kuliah + Deteksi Bentrok Ruangan Otomatis")
+                If Not jadOk Then allPassed = False
+
+                ' 8. Absensi Massal UpsertBulk + Rekap Kelayakan UAS (<75%) & Rekap Per MK
+                Dim bulkDate As DateTime = DateTime.Today.AddDays(-20)
+                Dim insBulk As Integer = 0, updBulk As Integer = 0
+                absRepo.UpsertBulk({
+                    New Absensi() With {.IdMahasiswa = 1, .IdMataKuliah = 1, .Tanggal = bulkDate, .PertemuanKe = 2, .StatusKehadiran = "Hadir", .Keterangan = "Uji massal"},
+                    New Absensi() With {.IdMahasiswa = 2, .IdMataKuliah = 1, .Tanggal = bulkDate, .PertemuanKe = 2, .StatusKehadiran = "Izin", .Keterangan = "Uji massal"}
+                }, insBulk, updBulk)
+                Dim insBulk2 As Integer = 0, updBulk2 As Integer = 0
+                absRepo.UpsertBulk({
+                    New Absensi() With {.IdMahasiswa = 1, .IdMataKuliah = 1, .Tanggal = bulkDate, .PertemuanKe = 2, .StatusKehadiran = "Sakit", .Keterangan = "Update massal"}
+                }, insBulk2, updBulk2)
+                DatabaseHelper.ExecuteNonQuery("DELETE FROM Absensi WHERE Tanggal = @Tgl AND PertemuanKe = 2", {New Microsoft.Data.SqlClient.SqlParameter("@Tgl", bulkDate)})
+                Dim rekapMhs As DataTable = absRepo.GetRekapPerMahasiswa()
+                Dim rekapMk As DataTable = absRepo.GetRekapPerMataKuliah()
+                Dim bulkRekapOk As Boolean = insBulk = 2 AndAlso updBulk2 = 1 AndAlso rekapMhs.Rows.Count >= 6 AndAlso rekapMk.Rows.Count >= 5
+                logs.Add($"[{(If(bulkRekapOk, "PASS", "FAIL"))}] Absensi Massal (UpsertBulk) + Rekap Kelayakan UAS & Analitik Per MK")
+                If Not bulkRekapOk Then allPassed = False
+
+                ' 9. Manajemen Pengguna CRUD + Audit Log + Impor CSV Mahasiswa
+                Dim usrRepo As New UserRepository()
+                Dim insUsr As Boolean = usrRepo.Insert(New UserAccount() With {.Username = "uji_dosen99", .Password = "rahasia99", .NamaLengkap = "Dosen Uji", .Role = "Dosen"})
+                Dim dtUsr As DataTable = usrRepo.GetAll("uji_dosen99", "Dosen")
+                Dim usrId As Integer = If(dtUsr.Rows.Count > 0, Convert.ToInt32(dtUsr.Rows(0)("IdUser")), 0)
+                Dim pwErr As String = String.Empty
+                Dim pwOk As Boolean = usrId > 0 AndAlso DatabaseHelper.ChangePassword(usrId, "rahasia99", "baru12345", pwErr)
+                Dim delUsr As Boolean = usrId > 0 AndAlso usrRepo.Delete(usrId)
+                DatabaseHelper.LogActivity("Verifikasi", "Uji Otomatis", "Pengujian fitur baru berhasil dijalankan.")
+                Dim logRepo As New AuditLogRepository()
+                Dim logOk As Boolean = logRepo.GetAll("Verifikasi", "Verifikasi").Rows.Count >= 1
+                DatabaseHelper.ExecuteNonQuery("DELETE FROM AuditLog WHERE Modul = 'Verifikasi' OR (Modul = 'Keamanan' AND Username = 'system')")
+                Dim usrLogOk As Boolean = insUsr AndAlso pwOk AndAlso delUsr AndAlso logOk
+                logs.Add($"[{(If(usrLogOk, "PASS", "FAIL"))}] Manajemen Pengguna + Ganti Password + Audit Log")
+                If Not usrLogOk Then allPassed = False
+
+                ' 10. Render & Capture Real Screenshots for all Forms + CSV & HTML Report Export Test
                 Using loginFrm As New FrmLogin()
                     loginFrm.StartPosition = FormStartPosition.Manual
                     loginFrm.Location = New Point(-2000, -2000)
@@ -139,6 +186,10 @@ Namespace My
                     Application.DoEvents()
                     CaptureFormToPng(mainFrm, Path.Combine(outDir, "05_FrmMataKuliah.png"))
 
+                    mainFrm.ShowModuleForDemo("jadwal")
+                    Application.DoEvents()
+                    CaptureFormToPng(mainFrm, Path.Combine(outDir, "07_FrmJadwalKuliah.png"))
+
                     mainFrm.ShowModuleForDemo("absensi")
                     Application.DoEvents()
                     CaptureFormToPng(mainFrm, Path.Combine(outDir, "06_FrmAbsensi.png"))
@@ -152,6 +203,36 @@ Namespace My
                     Dim csvOk As Boolean = File.Exists(csvPath) AndAlso File.ReadAllLines(csvPath).Length >= 9
                     logs.Add($"[{(If(csvOk, "PASS", "FAIL"))}] Ekspor CSV Rekap Absensi ({csvPath})")
                     If Not csvOk Then allPassed = False
+
+                    mainFrm.ShowModuleForDemo("massal")
+                    Application.DoEvents()
+                    CaptureFormToPng(mainFrm, Path.Combine(outDir, "08_FrmAbsensiMassal.png"))
+
+                    mainFrm.ShowModuleForDemo("rekap")
+                    Application.DoEvents()
+                    CaptureFormToPng(mainFrm, Path.Combine(outDir, "09_FrmRekapLaporan.png"))
+
+                    Dim htmlPath As String = Path.Combine(outDir, "sample_laporan_uas.html")
+                    For Each ctrl As Control In mainFrm.pnlContent.Controls
+                        If TypeOf ctrl Is FrmRekapLaporan Then
+                            Dim rekapFrm As FrmRekapLaporan = DirectCast(ctrl, FrmRekapLaporan)
+                            ReportHelper.ExportDataGridViewToHtmlReport(rekapFrm.GridRekapMahasiswa, htmlPath, "Rekap Kehadiran & Kelayakan UAS", "Semua Mata Kuliah")
+                            rekapFrm.SelectChartTab()
+                            Application.DoEvents()
+                            CaptureFormToPng(mainFrm, Path.Combine(outDir, "09b_FrmRekapLaporan_Chart.png"))
+                        End If
+                    Next
+                    Dim htmlOk As Boolean = File.Exists(htmlPath) AndAlso File.ReadAllText(htmlPath).Contains("PRESENSIKU")
+                    logs.Add($"[{(If(htmlOk, "PASS", "FAIL"))}] Ekspor Laporan HTML Siap Cetak ({htmlPath})")
+                    If Not htmlOk Then allPassed = False
+
+                    mainFrm.ShowModuleForDemo("users")
+                    Application.DoEvents()
+                    CaptureFormToPng(mainFrm, Path.Combine(outDir, "10_FrmManajemenUser.png"))
+
+                    mainFrm.ShowModuleForDemo("log")
+                    Application.DoEvents()
+                    CaptureFormToPng(mainFrm, Path.Combine(outDir, "11_FrmLogAktivitas.png"))
 
                     mainFrm.Close()
                 End Using
