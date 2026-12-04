@@ -25,18 +25,47 @@ Public Class FrmLogin
         If Not _layoutUpgraded Then
             _layoutUpgraded = True
 
-            ' Hapus tulisan akun demo & checkbox lama, ganti dengan ikon mata di sebelah kolom password
+            ' Ubah header kartu kanan menjadi gaya putih bersih (panel gelap sudah pindah ke sisi kiri split-screen)
+            pnlBanner.Visible = False
             lblDemoHint.Visible = False
             chkShowPassword.Visible = False
+
+            Dim lblWelcome As New Label() With {
+                .AutoSize = True,
+                .Font = New Font("Segoe UI", 17.0F, FontStyle.Bold),
+                .ForeColor = UiHelper.TextPrimaryColor,
+                .Location = New Point(24, 18),
+                .Text = "Selamat Datang"
+            }
+            Dim lblSubWelcome As New Label() With {
+                .AutoSize = True,
+                .Font = New Font("Segoe UI", 9.5F),
+                .ForeColor = UiHelper.TextMutedColor,
+                .Location = New Point(26, 52),
+                .Text = "Masuk untuk mengelola kehadiran perkuliahan"
+            }
+            Me.Controls.AddRange({lblWelcome, lblSubWelcome})
+
+            ' Susun ulang posisi field login yang ringkas di kartu kanan (lebar kartu 420px)
+            lblUsername.Location = New Point(26, 98)
+            txtUsername.Location = New Point(26, 120)
+            txtUsername.Size = New Size(368, 28)
+
+            lblPassword.Location = New Point(26, 162)
+            txtPassword.Location = New Point(26, 184)
+            txtPassword.Size = New Size(368, 28)
             btnEyePassword = UiHelper.AttachPasswordEyeToggle(txtPassword)
 
-            ' Rapikan jarak vertikal setelah elemen lama dihilangkan
-            btnLogin.Location = New Point(28, 246)
-            btnDaftarAkun.Location = New Point(186, 246)
-            btnKeluar.Location = New Point(326, 246)
-            lblDbStatus.Location = New Point(28, 308)
+            btnLogin.Location = New Point(26, 232)
+            btnLogin.Size = New Size(138, 38)
+            btnDaftarAkun.Location = New Point(172, 232)
+            btnDaftarAkun.Size = New Size(124, 38)
+            btnKeluar.Location = New Point(304, 232)
+            btnKeluar.Size = New Size(90, 38)
+
+            lblDbStatus.Location = New Point(26, 294)
             lblDbStatus.AutoSize = False
-            lblDbStatus.Size = New Size(268, 22)
+            lblDbStatus.Size = New Size(248, 22)
 
             btnDbSettings = New Button() With {
                 .BackColor = Color.FromArgb(241, 245, 249),
@@ -44,7 +73,7 @@ Public Class FrmLogin
                 .FlatStyle = FlatStyle.Flat,
                 .Font = New Font("Segoe UI", 8.25F, FontStyle.Bold),
                 .ForeColor = UiHelper.TextPrimaryColor,
-                .Location = New Point(304, 302),
+                .Location = New Point(282, 288),
                 .Name = "btnDbSettings",
                 .Size = New Size(112, 28),
                 .Text = "Pengaturan DB",
@@ -55,16 +84,44 @@ Public Class FrmLogin
             Me.Controls.Add(btnDbSettings)
             btnDbSettings.BringToFront()
 
-            ' Izinkan full-size (maximize / resize) dengan kartu putih rapi di tengah
-            UiHelper.WrapInCenteredAuthCard(Me, New Size(444, 352))
-            Me.ClientSize = New Size(500, 410)
-            Me.MinimumSize = New Size(476, 404)
+            ' Dukungan tombol Enter saat login (tanpa perlu klik, tetapi klik tombol Masuk tetap berfungsi)
+            Me.AcceptButton = btnLogin
+            AddHandler txtUsername.KeyDown, AddressOf txtUsername_KeyDown
+            AddHandler txtPassword.KeyDown, AddressOf txtPassword_KeyDown
+
+            ' Tata letak Split-Screen: Ilustrasi & branding di kiri, Form Login ringkas di kanan
+            UiHelper.WrapInSplitAuthLayout(
+                Me,
+                New Size(420, 336),
+                "Sistem Absensi Mahasiswa",
+                "Kelola kehadiran kelas, jadwal perkuliahan, dan kelayakan UAS dalam satu platform desktop modern.",
+                rightPaneWidth:=468)
+            Me.ClientSize = New Size(980, 560)
+            Me.MinimumSize = New Size(840, 500)
         End If
 
         lblDbStatus.Text = "Status DB: Memeriksa koneksi..."
         lblDbStatus.ForeColor = UiHelper.TextMutedColor
         btnInitDb.Visible = False
         txtUsername.Focus()
+    End Sub
+
+    Private Sub txtUsername_KeyDown(sender As Object, e As KeyEventArgs)
+        If e.KeyCode = Keys.Enter Then
+            e.SuppressKeyPress = True
+            If String.IsNullOrEmpty(txtPassword.Text) Then
+                txtPassword.Focus()
+            Else
+                btnLogin.PerformClick()
+            End If
+        End If
+    End Sub
+
+    Private Sub txtPassword_KeyDown(sender As Object, e As KeyEventArgs)
+        If e.KeyCode = Keys.Enter Then
+            e.SuppressKeyPress = True
+            btnLogin.PerformClick()
+        End If
     End Sub
 
     Private Async Sub btnDbSettings_Click(sender As Object, e As EventArgs)

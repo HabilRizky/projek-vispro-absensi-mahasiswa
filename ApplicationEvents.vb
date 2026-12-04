@@ -164,6 +164,9 @@ Namespace My
                     loginFrm.btnInitDb.Visible = False
                     Application.DoEvents()
                     CaptureFormToPng(loginFrm, Path.Combine(outDir, "01_FrmLogin.png"))
+                    loginFrm.Size = New Size(1366, 768)
+                    Application.DoEvents()
+                    CaptureFormToPng(loginFrm, Path.Combine(outDir, "01b_FrmLogin_FullSize.png"))
                     loginFrm.Close()
                 End Using
 

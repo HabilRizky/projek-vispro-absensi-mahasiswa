@@ -128,44 +128,157 @@ Public NotInheritable Class UiHelper
     End Function
 
     ''' <summary>
-    ''' Membungkus seluruh kontrol form ke dalam kartu putih terpusat agar tampil rapi saat di-resize atau di-maximize (full size).
+    ''' Membungkus form autentikasi (Login / Daftar) menjadi tata letak Split-Screen modern:
+    ''' Panel kiri berisi ilustrasi akademik &amp; branding PRESENSIKU yang mengisi layar saat di-maximize,
+    ''' sedangkan panel kanan berisi form yang tetap ringkas &amp; proporsional.
     ''' </summary>
-    Public Shared Function WrapInCenteredAuthCard(frm As Form, cardSize As Size) As Panel
+    Public Shared Function WrapInSplitAuthLayout(
+        frm As Form,
+        cardSize As Size,
+        heroHeading As String,
+        heroSubheading As String,
+        Optional rightPaneWidth As Integer = 490
+    ) As Panel
         frm.FormBorderStyle = FormBorderStyle.Sizable
         frm.MaximizeBox = True
         frm.MinimizeBox = True
-        frm.BackColor = BackgroundColor
+        frm.BackColor = Color.White
 
-        Dim card As New Panel() With {
-            .BackColor = Color.White,
-            .Size = cardSize
-        }
-
-        AddHandler card.Paint, Sub(s, e)
-                                   Using borderPen As New Pen(Color.FromArgb(203, 213, 225), 1.0F)
-                                       e.Graphics.DrawRectangle(borderPen, 0, 0, card.Width - 1, card.Height - 1)
-                                   End Using
-                               End Sub
-
+        ' Ambil kontrol existing form untuk dipindah ke kartu kanan
         Dim existing As New List(Of Control)()
         For Each c As Control In frm.Controls
             existing.Add(c)
         Next
         frm.Controls.Clear()
+
+        ' Panel Kanan (lebar tetap nyaman, tidak ikut membesar berlebihan saat full-screen)
+        Dim pnlRight As New Panel() With {
+            .BackColor = Color.White,
+            .Dock = DockStyle.Right,
+            .Width = rightPaneWidth
+        }
+
+        AddHandler pnlRight.Paint, Sub(s, e)
+                                       Using sepPen As New Pen(Color.FromArgb(226, 232, 240), 1.0F)
+                                           e.Graphics.DrawLine(sepPen, 0, 0, 0, pnlRight.Height)
+                                       End Using
+                                   End Sub
+
+        Dim card As New Panel() With {
+            .BackColor = Color.White,
+            .Size = cardSize
+        }
         For Each c As Control In existing
             card.Controls.Add(c)
         Next
-        frm.Controls.Add(card)
+        pnlRight.Controls.Add(card)
 
         Dim centerCard As Action = Sub()
-                                       Dim x As Integer = Math.Max(0, (frm.ClientSize.Width - card.Width) \ 2)
-                                       Dim y As Integer = Math.Max(0, (frm.ClientSize.Height - card.Height) \ 2)
+                                       Dim x As Integer = Math.Max(12, (pnlRight.ClientSize.Width - card.Width) \ 2)
+                                       Dim y As Integer = Math.Max(12, (pnlRight.ClientSize.Height - card.Height) \ 2)
                                        card.Location = New Point(x, y)
                                    End Sub
+        AddHandler pnlRight.Resize, Sub(s, e) centerCard()
 
-        AddHandler frm.Resize, Sub(s, e) centerCard()
+        ' Panel Kiri (Hero Ilustrasi + Branding)
+        Dim pnlHero As New Panel() With {
+            .BackColor = SidebarColor,
+            .Dock = DockStyle.Fill,
+            .Padding = New Padding(36, 30, 36, 30)
+        }
+        Dim heroImage As Image = LoadEmbeddedAuthHeroImage()
+
+        AddHandler pnlHero.Paint, Sub(s, e)
+                                      Dim g As Graphics = e.Graphics
+                                      g.SmoothingMode = SmoothingMode.AntiAlias
+                                      g.InterpolationMode = InterpolationMode.HighQualityBicubic
+                                      Dim rect As Rectangle = pnlHero.ClientRectangle
+                                      If rect.Width <= 0 OrElse rect.Height <= 0 Then Return
+
+                                      Using bgBrush As New LinearGradientBrush(rect, Color.FromArgb(16, 22, 38), Color.FromArgb(24, 28, 56), 135.0F)
+                                          g.FillRectangle(bgBrush, rect)
+                                      End Using
+
+                                      ' Efek cahaya geometris halus di sudut
+                                      Using glow1 As New SolidBrush(Color.FromArgb(28, 79, 70, 229))
+                                          g.FillEllipse(glow1, -80, -80, 320, 320)
+                                      End Using
+                                      Using glow2 As New SolidBrush(Color.FromArgb(22, 56, 189, 248))
+                                          g.FillEllipse(glow2, rect.Width - 220, rect.Height - 220, 300, 300)
+                                      End Using
+
+                                      ' Header branding kiri atas
+                                      Dim padX As Integer = Math.Max(28, Math.Min(64, rect.Width \ 12))
+                                      Dim topY As Integer = Math.Max(26, Math.Min(56, rect.Height \ 14))
+
+                                      Using badgeBrush As New SolidBrush(Color.FromArgb(79, 70, 229)),
+                                            badgeFont As New Font("Segoe UI", 8.5F, FontStyle.Bold),
+                                            titleFont As New Font("Segoe UI", 20.0F, FontStyle.Bold),
+                                            subFont As New Font("Segoe UI", 10.0F, FontStyle.Regular),
+                                            featFont As New Font("Segoe UI", 9.0F, FontStyle.Bold),
+                                            mutedBrush As New SolidBrush(Color.FromArgb(203, 213, 225)),
+                                            greenBrush As New SolidBrush(Color.FromArgb(74, 222, 128))
+
+                                          ' Pill badge PRESENSIKU
+                                          g.FillRectangle(badgeBrush, padX, topY, 118, 24)
+                                          g.DrawString("PRESENSIKU", badgeFont, Brushes.White, padX + 16, topY + 4)
+
+                                          ' Judul & subjudul hero
+                                          g.DrawString(heroHeading, titleFont, Brushes.White, padX, topY + 34)
+                                          Dim subRect As New RectangleF(padX, topY + 72, Math.Max(200, rect.Width - (padX * 2)), 44)
+                                          g.DrawString(heroSubheading, subFont, mutedBrush, subRect)
+
+                                          ' Ilustrasi utama di tengah panel kiri
+                                          Dim imgTop As Integer = topY + 124
+                                          Dim footerH As Integer = 74
+                                          Dim availW As Integer = Math.Max(140, rect.Width - (padX * 2))
+                                          Dim availH As Integer = Math.Max(120, rect.Height - imgTop - footerH - 18)
+
+                                          If heroImage IsNot Nothing Then
+                                              Dim ratio As Double = Math.Min(availW / CDbl(heroImage.Width), availH / CDbl(heroImage.Height))
+                                              Dim drawW As Integer = CInt(Math.Round(heroImage.Width * ratio))
+                                              Dim drawH As Integer = CInt(Math.Round(heroImage.Height * ratio))
+                                              Dim drawX As Integer = padX + (availW - drawW) \ 2
+                                              Dim drawY As Integer = imgTop + (availH - drawH) \ 2
+                                              g.DrawImage(heroImage, drawX, drawY, drawW, drawH)
+                                          End If
+
+                                          ' Footer poin keunggulan di kiri bawah
+                                          Dim footY As Integer = rect.Height - footerH
+                                          Dim features As String() = {
+                                              "•  Absensi Massal Per Kelas & Anti-Duplikat Harian",
+                                              "•  Analitik Grafik & Deteksi Kelayakan UAS (< 75%)",
+                                              "•  Sinkron Database Online (Neon/Supabase) & Lokal"
+                                          }
+                                          For i As Integer = 0 To features.Length - 1
+                                              g.DrawString(features(i), featFont, If(i = 0, Brushes.White, If(i = 1, greenBrush, mutedBrush)), padX, footY + (i * 20))
+                                          Next
+                                      End Using
+                                  End Sub
+        AddHandler pnlHero.Resize, Sub(s, e) pnlHero.Invalidate()
+
+        frm.Controls.Add(pnlHero)
+        frm.Controls.Add(pnlRight)
         centerCard()
         Return card
+    End Function
+
+    Private Shared Function LoadEmbeddedAuthHeroImage() As Image
+        Try
+            Dim asm = Reflection.Assembly.GetExecutingAssembly()
+            Dim resName As String = asm.GetManifestResourceNames().FirstOrDefault(Function(n) n.EndsWith("auth_hero.png", StringComparison.OrdinalIgnoreCase))
+            If Not String.IsNullOrEmpty(resName) Then
+                Using stream = asm.GetManifestResourceStream(resName)
+                    If stream IsNot Nothing Then
+                        Using tmp As Image = Image.FromStream(stream)
+                            Return New Bitmap(tmp)
+                        End Using
+                    End If
+                End Using
+            End If
+        Catch
+        End Try
+        Return Nothing
     End Function
 
     Public Shared Sub ShowInfo(message As String, Optional title As String = "Informasi")

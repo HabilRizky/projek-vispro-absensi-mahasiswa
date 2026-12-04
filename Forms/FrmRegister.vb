@@ -12,18 +12,70 @@ Public Class FrmRegister
     Private Sub FrmRegister_Load(sender As Object, e As EventArgs) Handles MyBase.Load
         If Not _layoutUpgraded Then
             _layoutUpgraded = True
+            pnlBanner.Visible = False
             chkShowPassword.Visible = False
+
+            Dim lblHead As New Label() With {
+                .AutoSize = True,
+                .Font = New Font("Segoe UI", 16.0F, FontStyle.Bold),
+                .ForeColor = UiHelper.TextPrimaryColor,
+                .Location = New Point(24, 14),
+                .Text = "Daftar Akun Mahasiswa"
+            }
+            Dim lblSub As New Label() With {
+                .AutoSize = True,
+                .Font = New Font("Segoe UI", 9.0F),
+                .ForeColor = UiHelper.TextMutedColor,
+                .Location = New Point(26, 46),
+                .Text = "Buat akun login sekaligus mendaftar pada data mahasiswa"
+            }
+            Me.Controls.AddRange({lblHead, lblSub})
+
+            ' Rapikan posisi input sedikit lebih naik agar pas di kartu kanan
+            lblNama.Location = New Point(26, 82)
+            txtNamaLengkap.Location = New Point(26, 102)
+            lblNim.Location = New Point(26, 138)
+            txtNim.Location = New Point(26, 158)
+            lblAngkatan.Location = New Point(234, 138)
+            numAngkatan.Location = New Point(234, 158)
+            lblProdi.Location = New Point(26, 194)
+            cmbProdi.Location = New Point(26, 214)
+            lblUsername.Location = New Point(26, 250)
+            txtUsername.Location = New Point(26, 270)
+            lblPassword.Location = New Point(26, 306)
+            txtPassword.Location = New Point(26, 326)
+            lblKonfirmasi.Location = New Point(234, 306)
+            txtKonfirmasiPassword.Location = New Point(234, 326)
+
             UiHelper.AttachPasswordEyeToggle(txtPassword)
             UiHelper.AttachPasswordEyeToggle(txtKonfirmasiPassword)
 
-            ' Rapikan posisi tombol daftar/batal setelah checkbox lama dihilangkan
-            btnDaftar.Location = New Point(26, 386)
-            btnBatal.Location = New Point(306, 386)
+            btnDaftar.Location = New Point(26, 372)
+            btnBatal.Location = New Point(306, 372)
 
-            ' Izinkan full-size (maximize / resize) dengan kartu putih rapi di tengah
-            UiHelper.WrapInCenteredAuthCard(Me, New Size(454, 446))
-            Me.ClientSize = New Size(510, 502)
-            Me.MinimumSize = New Size(486, 496)
+            Me.AcceptButton = btnDaftar
+            AddHandler txtPassword.KeyDown, Sub(s, ev)
+                                                If ev.KeyCode = Keys.Enter Then
+                                                    ev.SuppressKeyPress = True
+                                                    txtKonfirmasiPassword.Focus()
+                                                End If
+                                            End Sub
+            AddHandler txtKonfirmasiPassword.KeyDown, Sub(s, ev)
+                                                          If ev.KeyCode = Keys.Enter Then
+                                                              ev.SuppressKeyPress = True
+                                                              btnDaftar.PerformClick()
+                                                          End If
+                                                      End Sub
+
+            ' Tata letak Split-Screen: Ilustrasi di kiri, Form Daftar ringkas di kanan
+            UiHelper.WrapInSplitAuthLayout(
+                Me,
+                New Size(452, 426),
+                "Registrasi Mahasiswa Baru",
+                "Satu kali pendaftaran untuk mengakses jadwal perkuliahan, riwayat absensi, dan pantauan kelayakan UAS.",
+                rightPaneWidth:=490)
+            Me.ClientSize = New Size(1000, 580)
+            Me.MinimumSize = New Size(860, 520)
         End If
 
         If cmbProdi.Items.Count > 0 Then cmbProdi.SelectedIndex = 0
