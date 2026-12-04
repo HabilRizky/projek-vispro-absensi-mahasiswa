@@ -32,19 +32,31 @@ Aplikasi desktop **Sistem Absensi Mahasiswa** berbasis **Visual Basic .NET (VB.N
 | Bahasa Pemrograman | Visual Basic .NET (VB.NET) |
 | Framework GUI | Windows Forms (.NET 10 Windows) |
 | IDE | Microsoft Visual Studio |
-| Database Utama | SQL Server Express LocalDB (`(LocalDB)\MSSQLLocalDB`) |
-| Fallback Demo Lokal | SQLite Persisten (`localdata/AbsensiMahasiswa.db`) bila LocalDB belum terpasang |
-| Akses Data | ADO.NET (`Microsoft.Data.SqlClient` + `Microsoft.Data.Sqlite`) |
+| Database Online (Multi-Laptop) | **PostgreSQL Online** (Neon.tech / Supabase / Aiven) & **SQL Server Online** (MonsterASP / Somee / Azure) via `dbconfig.json` / tombol **Pengaturan DB** |
+| Database Lokal Utama | SQL Server Express LocalDB (`(LocalDB)\MSSQLLocalDB`) |
+| Fallback Offline Lokal | SQLite Persisten (`localdata/AbsensiMahasiswa.db`) bila LocalDB belum terpasang |
+| Akses Data | ADO.NET (`Microsoft.Data.SqlClient` + `Npgsql` + `Microsoft.Data.Sqlite`) |
 
 ---
 
 ## 3. Cara Menjalankan Aplikasi
-1. Buka `AbsensiMahasiswa.slnx` di Visual Studio dan tekan **F5** (atau jalankan `dotnet run`).
-2. Database `AbsensiMahasiswaDB` beserta 4 tabel dan data contoh otomatis dibuat saat pertama kali dibuka (atau jalankan manual `database/schema.sql` dan `database/seed.sql` di `(LocalDB)\MSSQLLocalDB`).
-3. Login dengan akun demo:
+1. Buka `AbsensiMahasiswa.slnx` di Visual Studio dan tekan **F5** (atau jalankan `dotnet run`), atau klik 2x file standalone `AbsensiMahasiswa.exe`.
+2. Database beserta 6 tabel dan data contoh otomatis dibuat saat pertama kali dibuka.
+3. **Untuk memakai Database Online bersama tim (beda laptop, data sinkron real-time):**
+   - Buat database PostgreSQL gratis di [neon.tech](https://neon.tech) atau [supabase.com](https://supabase.com) (tanpa kartu kredit), lalu salin Connection URI (`postgresql://...`).
+   - Di layar Login, klik **Pengaturan DB** → pilih **PostgreSQL Online** → tempel URI → klik **Tes & Inisialisasi DB** → **Simpan & Terapkan**.
+   - File `dbconfig.json` otomatis tersimpan di sebelah `AbsensiMahasiswa.exe` dan bisa langsung dibagikan bersama `.exe` ke anggota tim lain.
+4. Login dengan akun demo:
    - **Admin:** `admin` / `admin123`
    - **Dosen:** `dosen` / `dosen123`
    - Atau klik **Daftar Akun** untuk membuat akun mahasiswa baru.
+
+### Build Standalone `.exe` (Tanpa Install .NET / Visual Studio)
+```powershell
+dotnet publish AbsensiMahasiswa.vbproj -c Release -r win-x64 --self-contained true `
+  -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true `
+  -p:EnableCompressionInSingleFile=true -o publish\PRESENSIKU-Portable
+```
 
 ---
 

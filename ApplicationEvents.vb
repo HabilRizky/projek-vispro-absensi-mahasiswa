@@ -142,6 +142,16 @@ Namespace My
                 logs.Add($"[{(If(usrLogOk, "PASS", "FAIL"))}] Manajemen Pengguna + Ganti Password + Audit Log")
                 If Not usrLogOk Then allPassed = False
 
+                ' 9b. Uji Parsing URI PostgreSQL Online (Neon / Supabase)
+                Dim sampleUri As String = "postgresql://neondb_owner:secret123@ep-cool-cloud.ap-southeast-1.aws.neon.tech:5432/neondb?sslmode=require"
+                Dim parsedPg As String = DbConfig.NormalizePostgresConnectionString(sampleUri)
+                Dim pgParseOk As Boolean = parsedPg.Contains("ep-cool-cloud.ap-southeast-1.aws.neon.tech") AndAlso
+                                           parsedPg.Contains("neondb_owner") AndAlso
+                                           parsedPg.Contains("neondb") AndAlso
+                                           parsedPg.IndexOf("SSL Mode=Require", StringComparison.OrdinalIgnoreCase) >= 0
+                logs.Add($"[{(If(pgParseOk, "PASS", "FAIL"))}] Parsing URI PostgreSQL Online (Neon/Supabase) & Konfigurasi dbconfig.json")
+                If Not pgParseOk Then allPassed = False
+
                 ' 10. Render & Capture Real Screenshots for all Forms + CSV & HTML Report Export Test
                 Using loginFrm As New FrmLogin()
                     loginFrm.StartPosition = FormStartPosition.Manual
@@ -149,12 +159,21 @@ Namespace My
                     loginFrm.Show()
                     loginFrm.txtUsername.Text = "admin"
                     loginFrm.txtPassword.Text = "admin123"
-                    loginFrm.lblDbStatus.Text = $"Status DB: Terhubung ({DatabaseHelper.ActiveEngineLabel})"
+                    loginFrm.lblDbStatus.Text = $"DB: {DatabaseHelper.ActiveEngineLabel}"
                     loginFrm.lblDbStatus.ForeColor = UiHelper.SuccessColor
                     loginFrm.btnInitDb.Visible = False
                     Application.DoEvents()
                     CaptureFormToPng(loginFrm, Path.Combine(outDir, "01_FrmLogin.png"))
                     loginFrm.Close()
+                End Using
+
+                Using dbDlg As New FrmDbSettings()
+                    dbDlg.StartPosition = FormStartPosition.Manual
+                    dbDlg.Location = New Point(-2000, -2000)
+                    dbDlg.Show()
+                    Application.DoEvents()
+                    CaptureFormToPng(dbDlg, Path.Combine(outDir, "12_FrmDbSettings.png"))
+                    dbDlg.Close()
                 End Using
 
                 Using regFrm As New FrmRegister()

@@ -17,11 +17,43 @@ Public Class FrmLogin
     <Browsable(False), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)>
     Public Property LoggedInRole As String = String.Empty
 
+    Private btnDbSettings As Button
+
     Private Sub FrmLogin_Load(sender As Object, e As EventArgs) Handles MyBase.Load
         lblDbStatus.Text = "Status DB: Memeriksa koneksi..."
         lblDbStatus.ForeColor = UiHelper.TextMutedColor
+        lblDbStatus.AutoSize = False
+        lblDbStatus.Size = New Size(268, 22)
         btnInitDb.Visible = False
+
+        If btnDbSettings Is Nothing Then
+            btnDbSettings = New Button() With {
+                .BackColor = Color.FromArgb(241, 245, 249),
+                .Cursor = Cursors.Hand,
+                .FlatStyle = FlatStyle.Flat,
+                .Font = New Font("Segoe UI", 8.25F, FontStyle.Bold),
+                .ForeColor = UiHelper.TextPrimaryColor,
+                .Location = New Point(304, 347),
+                .Name = "btnDbSettings",
+                .Size = New Size(112, 28),
+                .Text = "Pengaturan DB",
+                .UseVisualStyleBackColor = False
+            }
+            btnDbSettings.FlatAppearance.BorderColor = Color.FromArgb(203, 213, 225)
+            AddHandler btnDbSettings.Click, AddressOf btnDbSettings_Click
+            Me.Controls.Add(btnDbSettings)
+            btnDbSettings.BringToFront()
+        End If
+
         txtUsername.Focus()
+    End Sub
+
+    Private Async Sub btnDbSettings_Click(sender As Object, e As EventArgs)
+        Using dlg As New FrmDbSettings()
+            If dlg.ShowDialog(Me) = DialogResult.OK Then
+                Await CheckAndInitializeDatabaseAsync(showDialogOnError:=False)
+            End If
+        End Using
     End Sub
 
     Private Async Sub FrmLogin_Shown(sender As Object, e As EventArgs) Handles MyBase.Shown
@@ -95,10 +127,10 @@ Public Class FrmLogin
         Dim result = Await Task.Run(
             Function()
                 Dim dbError As String = String.Empty
-                If DatabaseHelper.EnsureDatabaseInitialized(dbError) Then
-                    Return (Success:=True, LabelText:=$"Status DB: Terhubung ({DatabaseHelper.ActiveEngineLabel})", ErrorText:=String.Empty)
+                If DatabaseHelper.ReloadConfigurationAndInitialize(dbError) Then
+                    Return (Success:=True, LabelText:=$"DB: {DatabaseHelper.ActiveEngineLabel}", ErrorText:=String.Empty)
                 End If
-                Return (Success:=False, LabelText:="Status DB: Belum terhubung", ErrorText:=dbError)
+                Return (Success:=False, LabelText:="DB: Belum terhubung (cek Pengaturan DB)", ErrorText:=dbError)
             End Function)
 
         If Me.IsDisposed Then Return
@@ -106,6 +138,7 @@ Public Class FrmLogin
         btnLogin.Enabled = True
         btnDaftarAkun.Enabled = True
         btnInitDb.Enabled = True
+        If btnDbSettings IsNot Nothing Then btnDbSettings.Enabled = True
 
         If result.Success Then
             lblDbStatus.Text = result.LabelText
@@ -114,7 +147,7 @@ Public Class FrmLogin
         Else
             lblDbStatus.Text = result.LabelText
             lblDbStatus.ForeColor = UiHelper.DangerColor
-            btnInitDb.Visible = True
+            btnInitDb.Visible = False
             If showDialogOnError Then
                 UiHelper.ShowError($"Inisialisasi database gagal: {result.ErrorText}", "Kesalahan Database")
             End If

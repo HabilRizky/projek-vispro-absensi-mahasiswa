@@ -3,10 +3,11 @@
 [PASS] CRUD Mahasiswa + Anti-Duplikat NIM + Filter Prodi + Proteksi FK
 [PASS] CRUD Mata Kuliah + Anti-Duplikat Kode MK + Filter Semester + Proteksi FK
 [PASS] CRUD Absensi + INNER JOIN + Anti-Duplikat Harian + Filter MK/Status/Tanggal
-[PASS] Dashboard Ringkasan & Analitik (Mhs=6, MK=5, Jadwal=5, Hadir=10/16 = 62,5%, PeringatanUAS=3)
+[PASS] Dashboard Ringkasan & Analitik (Mhs=8, MK=5, Jadwal=5, Hadir=11/18 = 61,1%, PeringatanUAS=4)
 [PASS] CRUD Jadwal Kuliah + Deteksi Bentrok Ruangan Otomatis
 [PASS] Absensi Massal (UpsertBulk) + Rekap Kelayakan UAS & Analitik Per MK
 [PASS] Manajemen Pengguna + Ganti Password + Audit Log
+[PASS] Parsing URI PostgreSQL Online (Neon/Supabase) & Konfigurasi dbconfig.json
 [PASS] Ekspor CSV Rekap Absensi (screenshots\sample_rekap_absensi.csv)
 [PASS] Ekspor Laporan HTML Siap Cetak (screenshots\sample_laporan_uas.html)
 [ALL_PASS] Ringkasan Verifikasi Akhir

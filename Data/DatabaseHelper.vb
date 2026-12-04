@@ -3,6 +3,8 @@ Imports System.Text
 Imports System.Text.RegularExpressions
 Imports Microsoft.Data.SqlClient
 Imports Microsoft.Data.Sqlite
+Imports Npgsql
+Imports NpgsqlTypes
 
 ''' <summary>
 ''' Ringkasan statistik kehadiran untuk Dashboard FrmMain.
@@ -20,36 +22,66 @@ Public Class DashboardSummary
     Public Property TotalJadwal As Integer
 End Class
 
+Public Enum DatabaseEngine
+    SqlServerLocalDb
+    SqlServerRemote
+    PostgreSql
+    SqliteLocal
+End Enum
+
 ''' <summary>
-''' Pusat koneksi dan eksekusi query berparameter.
-''' Prioritas utama: SQL Server LocalDB ((LocalDB)\MSSQLLocalDB).
-''' Fallback otomatis: SQLite persisten lokal (AbsensiMahasiswa.db) bila LocalDB belum terpasang.
+''' Pusat koneksi dan eksekusi query berparameter lintas engine:
+''' - Database Online: PostgreSQL (Neon / Supabase / Aiven) &amp; SQL Server Online (MonsterASP / Somee / Azure) via dbconfig.json
+''' - Mode Lokal Otomatis: SQL Server LocalDB ((LocalDB)\MSSQLLocalDB) dengan fallback otomatis SQLite persisten lokal.
 ''' </summary>
 Public NotInheritable Class DatabaseHelper
     Private Sub New()
     End Sub
 
     Public Const DatabaseName As String = "AbsensiMahasiswaDB"
-    Private Shared _useSqliteFallback As Boolean = False
+    Private Shared _activeEngine As DatabaseEngine = DatabaseEngine.SqlServerLocalDb
+    Private Shared _customConnectionString As String = String.Empty
     Private Shared _initialized As Boolean = False
+
+    Private Shared ReadOnly PgColumnMap As New Dictionary(Of String, String)(StringComparer.OrdinalIgnoreCase) From {
+        {"iduser", "IdUser"}, {"username", "Username"}, {"password", "Password"}, {"namalengkap", "NamaLengkap"}, {"role", "Role"},
+        {"idmahasiswa", "IdMahasiswa"}, {"nim", "Nim"}, {"nama", "Nama"}, {"programstudi", "ProgramStudi"}, {"angkatan", "Angkatan"}, {"email", "Email"}, {"nohp", "NoHp"},
+        {"idmatakuliah", "IdMataKuliah"}, {"kodemk", "KodeMk"}, {"namamk", "NamaMk"}, {"sks", "Sks"}, {"semester", "Semester"}, {"dosenpengampu", "DosenPengampu"},
+        {"idabsensi", "IdAbsensi"}, {"tanggal", "Tanggal"}, {"pertemuanke", "PertemuanKe"}, {"statuskehadiran", "StatusKehadiran"}, {"keterangan", "Keterangan"}, {"namamahasiswa", "NamaMahasiswa"},
+        {"idjadwal", "IdJadwal"}, {"hari", "Hari"}, {"jammulai", "JamMulai"}, {"jamselesai", "JamSelesai"}, {"ruangan", "Ruangan"}, {"kelas", "Kelas"},
+        {"idlog", "IdLog"}, {"waktu", "Waktu"}, {"modul", "Modul"}, {"aksi", "Aksi"}, {"detail", "Detail"},
+        {"totalsesi", "TotalSesi"}, {"hadir", "Hadir"}, {"izin", "Izin"}, {"sakit", "Sakit"}, {"alpa", "Alpa"}, {"jumlah", "Jumlah"},
+        {"pertemuan", "Pertemuan"}, {"mahasiswa", "Mahasiswa"}, {"kode mk", "Kode MK"}, {"mata kuliah", "Mata Kuliah"}, {"status", "Status"}
+    }
+
+    Public Shared ReadOnly Property ActiveEngine As DatabaseEngine
+        Get
+            Return _activeEngine
+        End Get
+    End Property
 
     Public Shared ReadOnly Property IsUsingLocalDb As Boolean
         Get
-            Return Not _useSqliteFallback
+            Return _activeEngine = DatabaseEngine.SqlServerLocalDb
         End Get
     End Property
 
     Public Shared ReadOnly Property ActiveEngineLabel As String
         Get
-            If _useSqliteFallback Then
-                Return "Local Persistent DB (Fallback SQLite)"
-            End If
-            Return "SQL Server LocalDB"
+            Select Case _activeEngine
+                Case DatabaseEngine.PostgreSql : Return "PostgreSQL Online"
+                Case DatabaseEngine.SqlServerRemote : Return "SQL Server Online"
+                Case DatabaseEngine.SqliteLocal : Return "Local Persistent DB (SQLite)"
+                Case Else : Return "SQL Server LocalDB"
+            End Select
         End Get
     End Property
 
     Public Shared ReadOnly Property ConnectionString As String
         Get
+            If _activeEngine = DatabaseEngine.SqlServerRemote AndAlso Not String.IsNullOrWhiteSpace(_customConnectionString) Then
+                Return _customConnectionString
+            End If
             Return $"Server=(LocalDB)\MSSQLLocalDB;Database={DatabaseName};Integrated Security=True;TrustServerCertificate=True;Connect Timeout=3;"
         End Get
     End Property
@@ -72,6 +104,12 @@ Public NotInheritable Class DatabaseHelper
         Return New SqlConnection(ConnectionString)
     End Function
 
+    Private Shared Function GetPostgresConnection() As NpgsqlConnection
+        Dim conn As New NpgsqlConnection(_customConnectionString)
+        conn.Open()
+        Return conn
+    End Function
+
     Private Shared Function GetSqliteConnection() As SqliteConnection
         Dim conn As New SqliteConnection($"Data Source={SqliteFilePath}")
         conn.Open()
@@ -81,24 +119,64 @@ Public NotInheritable Class DatabaseHelper
         Return conn
     End Function
 
+    Public Shared Function ReloadConfigurationAndInitialize(ByRef errorMessage As String) As Boolean
+        _initialized = False
+        Return EnsureDatabaseInitialized(errorMessage)
+    End Function
+
+    Public Shared Function TestCustomConnection(provider As String, rawConnectionString As String, initializeTables As Boolean, ByRef errorMessage As String) As Boolean
+        errorMessage = String.Empty
+        Dim mode As String = If(provider, "Auto").Trim()
+        Try
+            If String.Equals(mode, "PostgreSql", StringComparison.OrdinalIgnoreCase) Then
+                Dim normalized As String = DbConfig.NormalizePostgresConnectionString(rawConnectionString)
+                If String.IsNullOrWhiteSpace(normalized) Then
+                    errorMessage = "Connection String / URI PostgreSQL tidak boleh kosong."
+                    Return False
+                End If
+                Using conn As New NpgsqlConnection(normalized)
+                    conn.Open()
+                    If initializeTables Then InitializePostgresSchemaAndSeed(conn)
+                End Using
+                Return True
+            ElseIf String.Equals(mode, "SqlServer", StringComparison.OrdinalIgnoreCase) Then
+                Dim connStr As String = If(rawConnectionString, String.Empty).Trim()
+                If String.IsNullOrWhiteSpace(connStr) Then
+                    errorMessage = "Connection String SQL Server tidak boleh kosong."
+                    Return False
+                End If
+                Using conn As New SqlConnection(connStr)
+                    conn.Open()
+                    If initializeTables Then InitializeRemoteSqlServerSchemaAndSeed(conn)
+                End Using
+                Return True
+            Else
+                Return EnsureDatabaseInitialized(errorMessage)
+            End If
+        Catch ex As Exception
+            errorMessage = ex.Message
+            Return False
+        End Try
+    End Function
+
     Public Shared Function TestConnectionWithMessage(ByRef errorMessage As String) As Boolean
         errorMessage = String.Empty
-        If _useSqliteFallback Then
-            Try
-                Using conn As SqliteConnection = GetSqliteConnection()
-                    Return True
-                End Using
-            Catch ex As Exception
-                errorMessage = ex.Message
-                Return False
-            End Try
-        End If
-
         Try
-            Using conn As SqlConnection = GetConnection()
-                conn.Open()
-                Return True
-            End Using
+            Select Case _activeEngine
+                Case DatabaseEngine.PostgreSql
+                    Using conn As NpgsqlConnection = GetPostgresConnection()
+                        Return True
+                    End Using
+                Case DatabaseEngine.SqliteLocal
+                    Using conn As SqliteConnection = GetSqliteConnection()
+                        Return True
+                    End Using
+                Case Else
+                    Using conn As SqlConnection = GetConnection()
+                        conn.Open()
+                        Return True
+                    End Using
+            End Select
         Catch ex As Exception
             errorMessage = ex.Message
             Return False
@@ -109,75 +187,149 @@ Public NotInheritable Class DatabaseHelper
         EnsureReadyInternal()
         Dim dt As New DataTable()
 
-        If _useSqliteFallback Then
-            Using conn As SqliteConnection = GetSqliteConnection()
-                Using cmd As New SqliteCommand(sql, conn)
-                    AttachSqliteParameters(cmd, params)
-                    Using reader As SqliteDataReader = cmd.ExecuteReader()
-                        dt.Load(reader)
+        Select Case _activeEngine
+            Case DatabaseEngine.PostgreSql
+                Using conn As NpgsqlConnection = GetPostgresConnection()
+                    Using cmd As New NpgsqlCommand(NormalizeSqlForPostgres(sql), conn)
+                        AttachPostgresParameters(cmd, params)
+                        Using adapter As New NpgsqlDataAdapter(cmd)
+                            adapter.Fill(dt)
+                        End Using
                     End Using
                 End Using
-            End Using
-            Return dt
-        End If
+                NormalizePostgresColumns(dt)
+                Return dt
 
-        Using conn As SqlConnection = GetConnection()
-            Using cmd As New SqlCommand(sql, conn)
-                AttachSqlParameters(cmd, params)
-                Using adapter As New SqlDataAdapter(cmd)
-                    adapter.Fill(dt)
+            Case DatabaseEngine.SqliteLocal
+                Using conn As SqliteConnection = GetSqliteConnection()
+                    Using cmd As New SqliteCommand(sql, conn)
+                        AttachSqliteParameters(cmd, params)
+                        Using reader As SqliteDataReader = cmd.ExecuteReader()
+                            dt.Load(reader)
+                        End Using
+                    End Using
                 End Using
-            End Using
-        End Using
-        Return dt
+                Return dt
+
+            Case Else
+                Using conn As SqlConnection = GetConnection()
+                    Using cmd As New SqlCommand(sql, conn)
+                        AttachSqlParameters(cmd, params)
+                        Using adapter As New SqlDataAdapter(cmd)
+                            adapter.Fill(dt)
+                        End Using
+                    End Using
+                End Using
+                Return dt
+        End Select
     End Function
 
     Public Shared Function ExecuteNonQuery(sql As String, Optional params As SqlParameter() = Nothing) As Integer
         EnsureReadyInternal()
 
-        If _useSqliteFallback Then
-            Using conn As SqliteConnection = GetSqliteConnection()
-                Using cmd As New SqliteCommand(sql, conn)
-                    AttachSqliteParameters(cmd, params)
-                    Return cmd.ExecuteNonQuery()
+        Select Case _activeEngine
+            Case DatabaseEngine.PostgreSql
+                Using conn As NpgsqlConnection = GetPostgresConnection()
+                    Using cmd As New NpgsqlCommand(NormalizeSqlForPostgres(sql), conn)
+                        AttachPostgresParameters(cmd, params)
+                        Return cmd.ExecuteNonQuery()
+                    End Using
                 End Using
-            End Using
-        End If
 
-        Using conn As SqlConnection = GetConnection()
-            conn.Open()
-            Using cmd As New SqlCommand(sql, conn)
-                AttachSqlParameters(cmd, params)
-                Return cmd.ExecuteNonQuery()
-            End Using
-        End Using
+            Case DatabaseEngine.SqliteLocal
+                Using conn As SqliteConnection = GetSqliteConnection()
+                    Using cmd As New SqliteCommand(sql, conn)
+                        AttachSqliteParameters(cmd, params)
+                        Return cmd.ExecuteNonQuery()
+                    End Using
+                End Using
+
+            Case Else
+                Using conn As SqlConnection = GetConnection()
+                    conn.Open()
+                    Using cmd As New SqlCommand(sql, conn)
+                        AttachSqlParameters(cmd, params)
+                        Return cmd.ExecuteNonQuery()
+                    End Using
+                End Using
+        End Select
     End Function
 
     Public Shared Function ExecuteScalar(sql As String, Optional params As SqlParameter() = Nothing) As Object
         EnsureReadyInternal()
 
-        If _useSqliteFallback Then
-            Using conn As SqliteConnection = GetSqliteConnection()
-                Using cmd As New SqliteCommand(sql, conn)
-                    AttachSqliteParameters(cmd, params)
-                    Return cmd.ExecuteScalar()
+        Select Case _activeEngine
+            Case DatabaseEngine.PostgreSql
+                Using conn As NpgsqlConnection = GetPostgresConnection()
+                    Using cmd As New NpgsqlCommand(NormalizeSqlForPostgres(sql), conn)
+                        AttachPostgresParameters(cmd, params)
+                        Return cmd.ExecuteScalar()
+                    End Using
                 End Using
-            End Using
-        End If
 
-        Using conn As SqlConnection = GetConnection()
-            conn.Open()
-            Using cmd As New SqlCommand(sql, conn)
-                AttachSqlParameters(cmd, params)
-                Return cmd.ExecuteScalar()
-            End Using
-        End Using
+            Case DatabaseEngine.SqliteLocal
+                Using conn As SqliteConnection = GetSqliteConnection()
+                    Using cmd As New SqliteCommand(sql, conn)
+                        AttachSqliteParameters(cmd, params)
+                        Return cmd.ExecuteScalar()
+                    End Using
+                End Using
+
+            Case Else
+                Using conn As SqlConnection = GetConnection()
+                    conn.Open()
+                    Using cmd As New SqlCommand(sql, conn)
+                        AttachSqlParameters(cmd, params)
+                        Return cmd.ExecuteScalar()
+                    End Using
+                End Using
+        End Select
     End Function
 
     Public Shared Function EnsureDatabaseInitialized(ByRef errorMessage As String) As Boolean
         errorMessage = String.Empty
+        Dim cfg As DbConfig = DbConfig.Load()
 
-        ' 1. Coba SQL Server LocalDB (Primary)
+        ' 0A. Mode PostgreSQL Online (Neon / Supabase / Aiven) dari dbconfig.json
+        If String.Equals(cfg.Provider, "PostgreSql", StringComparison.OrdinalIgnoreCase) AndAlso Not String.IsNullOrWhiteSpace(cfg.ConnectionString) Then
+            Try
+                Dim normalized As String = DbConfig.NormalizePostgresConnectionString(cfg.ConnectionString)
+                Using conn As New NpgsqlConnection(normalized)
+                    conn.Open()
+                    InitializePostgresSchemaAndSeed(conn)
+                End Using
+                _customConnectionString = normalized
+                _activeEngine = DatabaseEngine.PostgreSql
+                _initialized = True
+                Return True
+            Catch ex As Exception
+                errorMessage = $"Koneksi PostgreSQL Online gagal: {ex.Message}"
+                _initialized = False
+                Return False
+            End Try
+        End If
+
+        ' 0B. Mode SQL Server Online (MonsterASP / Somee / Azure SQL) dari dbconfig.json
+        If String.Equals(cfg.Provider, "SqlServer", StringComparison.OrdinalIgnoreCase) AndAlso Not String.IsNullOrWhiteSpace(cfg.ConnectionString) Then
+            Try
+                Dim connStr As String = cfg.ConnectionString.Trim()
+                Using conn As New SqlConnection(connStr)
+                    conn.Open()
+                    InitializeRemoteSqlServerSchemaAndSeed(conn)
+                End Using
+                _customConnectionString = connStr
+                _activeEngine = DatabaseEngine.SqlServerRemote
+                _initialized = True
+                Return True
+            Catch ex As Exception
+                errorMessage = $"Koneksi SQL Server Online gagal: {ex.Message}"
+                _initialized = False
+                Return False
+            End Try
+        End If
+
+        ' 1. Mode Auto Lokal: Coba SQL Server LocalDB (Primary)
+        _customConnectionString = String.Empty
         Try
             Using masterConn As New SqlConnection(MasterConnectionString)
                 masterConn.Open()
@@ -185,15 +337,24 @@ Public NotInheritable Class DatabaseHelper
                 Dim schemaPath As String = ResolveScriptPath("schema.sql")
                 If Not String.IsNullOrEmpty(schemaPath) Then
                     ExecuteSqlServerScriptBatches(masterConn, File.ReadAllText(schemaPath))
+                Else
+                    Using createDbCmd As New SqlCommand($"IF DB_ID(N'{DatabaseName}') IS NULL CREATE DATABASE {DatabaseName};", masterConn)
+                        createDbCmd.ExecuteNonQuery()
+                    End Using
                 End If
 
                 Dim seedPath As String = ResolveScriptPath("seed.sql")
                 If Not String.IsNullOrEmpty(seedPath) Then
                     ExecuteSqlServerScriptBatches(masterConn, File.ReadAllText(seedPath))
+                Else
+                    Using dbConn As New SqlConnection($"Server=(LocalDB)\MSSQLLocalDB;Database={DatabaseName};Integrated Security=True;TrustServerCertificate=True;Connect Timeout=5;")
+                        dbConn.Open()
+                        InitializeRemoteSqlServerSchemaAndSeed(dbConn)
+                    End Using
                 End If
             End Using
 
-            _useSqliteFallback = False
+            _activeEngine = DatabaseEngine.SqlServerLocalDb
             _initialized = True
             Return TestConnectionWithMessage(errorMessage)
         Catch
@@ -203,7 +364,7 @@ Public NotInheritable Class DatabaseHelper
         ' 2. Fallback SQLite persisten lokal
         Try
             InitializeSqliteSchemaAndSeed()
-            _useSqliteFallback = True
+            _activeEngine = DatabaseEngine.SqliteLocal
             _initialized = True
             Return True
         Catch ex As Exception
@@ -228,10 +389,6 @@ Public NotInheritable Class DatabaseHelper
         Return obj IsNot Nothing AndAlso Not IsDBNull(obj) AndAlso Convert.ToInt32(obj) > 0
     End Function
 
-    ''' <summary>
-    ''' Mendaftarkan akun baru (Mahasiswa / Dosen) ke tabel Users.
-    ''' Jika Role = Mahasiswa dan NIM diisi, otomatis menambahkan data ke tabel Mahasiswa bila NIM belum ada.
-    ''' </summary>
     Public Shared Function RegisterAccount(
         username As String,
         password As String,
@@ -367,7 +524,7 @@ Public NotInheritable Class DatabaseHelper
             ExportDataTableToCsvFile(dt, Path.Combine(createdBackupFolder, $"{tbl.Name}.csv"))
         Next
 
-        If _useSqliteFallback AndAlso File.Exists(SqliteFilePath) Then
+        If _activeEngine = DatabaseEngine.SqliteLocal AndAlso File.Exists(SqliteFilePath) Then
             File.Copy(SqliteFilePath, Path.Combine(createdBackupFolder, "AbsensiMahasiswa.db"), overwrite:=True)
         End If
 
@@ -406,37 +563,55 @@ Public NotInheritable Class DatabaseHelper
         Dim safeTop As Integer = Math.Max(1, Math.Min(topCount, 100))
 
         Dim sql As String
-        If _useSqliteFallback Then
-            sql =
-                "SELECT " &
-                "a.Tanggal AS [Tanggal], " &
-                "('P-' || CAST(a.PertemuanKe AS TEXT)) AS [Pertemuan], " &
-                "m.Nim AS [NIM], " &
-                "m.Nama AS [Mahasiswa], " &
-                "mk.KodeMk AS [Kode MK], " &
-                "mk.NamaMk AS [Mata Kuliah], " &
-                "a.StatusKehadiran AS [Status], " &
-                "a.Keterangan AS [Keterangan] " &
-                "FROM Absensi a " &
-                "INNER JOIN Mahasiswa m ON a.IdMahasiswa = m.IdMahasiswa " &
-                "INNER JOIN MataKuliah mk ON a.IdMataKuliah = mk.IdMataKuliah " &
-                $"ORDER BY a.Tanggal DESC, a.IdAbsensi DESC LIMIT {safeTop}"
-        Else
-            sql =
-                $"SELECT TOP ({safeTop}) " &
-                "a.Tanggal AS [Tanggal], " &
-                "CONCAT(N'P-', CAST(a.PertemuanKe AS NVARCHAR(10))) AS [Pertemuan], " &
-                "m.Nim AS [NIM], " &
-                "m.Nama AS [Mahasiswa], " &
-                "mk.KodeMk AS [Kode MK], " &
-                "mk.NamaMk AS [Mata Kuliah], " &
-                "a.StatusKehadiran AS [Status], " &
-                "a.Keterangan AS [Keterangan] " &
-                "FROM Absensi a " &
-                "INNER JOIN Mahasiswa m ON a.IdMahasiswa = m.IdMahasiswa " &
-                "INNER JOIN MataKuliah mk ON a.IdMataKuliah = mk.IdMataKuliah " &
-                "ORDER BY a.Tanggal DESC, a.IdAbsensi DESC"
-        End If
+        Select Case _activeEngine
+            Case DatabaseEngine.PostgreSql
+                sql =
+                    "SELECT " &
+                    "a.Tanggal AS ""Tanggal"", " &
+                    "('P-' || CAST(a.PertemuanKe AS TEXT)) AS ""Pertemuan"", " &
+                    "m.Nim AS ""NIM"", " &
+                    "m.Nama AS ""Mahasiswa"", " &
+                    "mk.KodeMk AS ""Kode MK"", " &
+                    "mk.NamaMk AS ""Mata Kuliah"", " &
+                    "a.StatusKehadiran AS ""Status"", " &
+                    "a.Keterangan AS ""Keterangan"" " &
+                    "FROM Absensi a " &
+                    "INNER JOIN Mahasiswa m ON a.IdMahasiswa = m.IdMahasiswa " &
+                    "INNER JOIN MataKuliah mk ON a.IdMataKuliah = mk.IdMataKuliah " &
+                    $"ORDER BY a.Tanggal DESC, a.IdAbsensi DESC LIMIT {safeTop}"
+
+            Case DatabaseEngine.SqliteLocal
+                sql =
+                    "SELECT " &
+                    "a.Tanggal AS [Tanggal], " &
+                    "('P-' || CAST(a.PertemuanKe AS TEXT)) AS [Pertemuan], " &
+                    "m.Nim AS [NIM], " &
+                    "m.Nama AS [Mahasiswa], " &
+                    "mk.KodeMk AS [Kode MK], " &
+                    "mk.NamaMk AS [Mata Kuliah], " &
+                    "a.StatusKehadiran AS [Status], " &
+                    "a.Keterangan AS [Keterangan] " &
+                    "FROM Absensi a " &
+                    "INNER JOIN Mahasiswa m ON a.IdMahasiswa = m.IdMahasiswa " &
+                    "INNER JOIN MataKuliah mk ON a.IdMataKuliah = mk.IdMataKuliah " &
+                    $"ORDER BY a.Tanggal DESC, a.IdAbsensi DESC LIMIT {safeTop}"
+
+            Case Else
+                sql =
+                    $"SELECT TOP ({safeTop}) " &
+                    "a.Tanggal AS [Tanggal], " &
+                    "CONCAT(N'P-', CAST(a.PertemuanKe AS NVARCHAR(10))) AS [Pertemuan], " &
+                    "m.Nim AS [NIM], " &
+                    "m.Nama AS [Mahasiswa], " &
+                    "mk.KodeMk AS [Kode MK], " &
+                    "mk.NamaMk AS [Mata Kuliah], " &
+                    "a.StatusKehadiran AS [Status], " &
+                    "a.Keterangan AS [Keterangan] " &
+                    "FROM Absensi a " &
+                    "INNER JOIN Mahasiswa m ON a.IdMahasiswa = m.IdMahasiswa " &
+                    "INNER JOIN MataKuliah mk ON a.IdMataKuliah = mk.IdMataKuliah " &
+                    "ORDER BY a.Tanggal DESC, a.IdAbsensi DESC"
+        End Select
 
         Return ExecuteQuery(sql)
     End Function
@@ -456,6 +631,23 @@ Public NotInheritable Class DatabaseHelper
         Next
     End Sub
 
+    Private Shared Sub AttachPostgresParameters(cmd As NpgsqlCommand, params As SqlParameter())
+        If params Is Nothing Then Return
+        For Each p As SqlParameter In params
+            If p IsNot Nothing Then
+                Dim val As Object = If(p.Value, DBNull.Value)
+                If TypeOf val Is DateTime Then
+                    Dim np As New NpgsqlParameter(p.ParameterName, NpgsqlDbType.Date) With {
+                        .Value = DirectCast(val, DateTime).Date
+                    }
+                    cmd.Parameters.Add(np)
+                Else
+                    cmd.Parameters.AddWithValue(p.ParameterName, val)
+                End If
+            End If
+        Next
+    End Sub
+
     Private Shared Sub AttachSqliteParameters(cmd As SqliteCommand, params As SqlParameter())
         If params Is Nothing Then Return
         For Each p As SqlParameter In params
@@ -469,6 +661,21 @@ Public NotInheritable Class DatabaseHelper
         Next
     End Sub
 
+    Private Shared Function NormalizeSqlForPostgres(sql As String) As String
+        Dim normalized As String = Regex.Replace(sql, "\bLIKE\b", "ILIKE", RegexOptions.IgnoreCase)
+        normalized = normalized.Replace("[", """").Replace("]", """")
+        Return normalized
+    End Function
+
+    Private Shared Sub NormalizePostgresColumns(dt As DataTable)
+        For Each col As DataColumn In dt.Columns
+            Dim canonical As String = Nothing
+            If PgColumnMap.TryGetValue(col.ColumnName, canonical) Then
+                col.ColumnName = canonical
+            End If
+        Next
+    End Sub
+
     Private Shared Sub ExecuteSqlServerScriptBatches(conn As SqlConnection, scriptContent As String)
         Dim batches As String() = Regex.Split(scriptContent, "^\s*GO\s*$", RegexOptions.Multiline Or RegexOptions.IgnoreCase)
         For Each batch As String In batches
@@ -478,6 +685,306 @@ Public NotInheritable Class DatabaseHelper
                 cmd.ExecuteNonQuery()
             End Using
         Next
+    End Sub
+
+    ''' <summary>
+    ''' Inisialisasi tabel &amp; seed data untuk SQL Server Online (MonsterASP / Somee / Azure) tanpa perintah CREATE DATABASE.
+    ''' </summary>
+    Private Shared Sub InitializeRemoteSqlServerSchemaAndSeed(conn As SqlConnection)
+        Dim ddl As String = "
+IF OBJECT_ID(N'dbo.Users', N'U') IS NULL
+CREATE TABLE dbo.Users (
+    IdUser      INT IDENTITY(1,1) NOT NULL PRIMARY KEY,
+    Username    NVARCHAR(50)      NOT NULL UNIQUE,
+    Password    NVARCHAR(100)     NOT NULL,
+    NamaLengkap NVARCHAR(100)     NOT NULL,
+    Role        NVARCHAR(30)      NOT NULL DEFAULT (N'Dosen')
+);
+
+IF OBJECT_ID(N'dbo.Mahasiswa', N'U') IS NULL
+CREATE TABLE dbo.Mahasiswa (
+    IdMahasiswa  INT IDENTITY(1,1) NOT NULL PRIMARY KEY,
+    Nim          NVARCHAR(20)      NOT NULL UNIQUE,
+    Nama         NVARCHAR(100)     NOT NULL,
+    ProgramStudi NVARCHAR(80)      NOT NULL,
+    Angkatan     INT               NOT NULL CHECK (Angkatan BETWEEN 2015 AND 2035),
+    Email        NVARCHAR(120)     NULL,
+    NoHp         NVARCHAR(20)      NULL
+);
+
+IF OBJECT_ID(N'dbo.MataKuliah', N'U') IS NULL
+CREATE TABLE dbo.MataKuliah (
+    IdMataKuliah  INT IDENTITY(1,1) NOT NULL PRIMARY KEY,
+    KodeMk        NVARCHAR(20)      NOT NULL UNIQUE,
+    NamaMk        NVARCHAR(120)     NOT NULL,
+    Sks           INT               NOT NULL CHECK (Sks BETWEEN 1 AND 6),
+    Semester      INT               NOT NULL CHECK (Semester BETWEEN 1 AND 8),
+    DosenPengampu NVARCHAR(100)     NOT NULL
+);
+
+IF OBJECT_ID(N'dbo.Absensi', N'U') IS NULL
+CREATE TABLE dbo.Absensi (
+    IdAbsensi       INT IDENTITY(1,1) NOT NULL PRIMARY KEY,
+    IdMahasiswa     INT               NOT NULL REFERENCES dbo.Mahasiswa(IdMahasiswa),
+    IdMataKuliah    INT               NOT NULL REFERENCES dbo.MataKuliah(IdMataKuliah),
+    Tanggal         DATE              NOT NULL,
+    PertemuanKe     INT               NOT NULL CHECK (PertemuanKe BETWEEN 1 AND 16),
+    StatusKehadiran NVARCHAR(20)      NOT NULL CHECK (StatusKehadiran IN (N'Hadir', N'Izin', N'Sakit', N'Alpa')),
+    Keterangan      NVARCHAR(255)     NULL,
+    UNIQUE (IdMahasiswa, IdMataKuliah, Tanggal)
+);
+
+IF OBJECT_ID(N'dbo.JadwalKuliah', N'U') IS NULL
+CREATE TABLE dbo.JadwalKuliah (
+    IdJadwal      INT IDENTITY(1,1) NOT NULL PRIMARY KEY,
+    IdMataKuliah  INT               NOT NULL REFERENCES dbo.MataKuliah(IdMataKuliah) ON DELETE CASCADE,
+    Hari          NVARCHAR(20)      NOT NULL CHECK (Hari IN (N'Senin', N'Selasa', N'Rabu', N'Kamis', N'Jumat', N'Sabtu')),
+    JamMulai      NVARCHAR(5)       NOT NULL,
+    JamSelesai    NVARCHAR(5)       NOT NULL,
+    Ruangan       NVARCHAR(50)      NOT NULL,
+    Kelas         NVARCHAR(20)      NOT NULL DEFAULT (N'A')
+);
+
+IF OBJECT_ID(N'dbo.AuditLog', N'U') IS NULL
+CREATE TABLE dbo.AuditLog (
+    IdLog     INT IDENTITY(1,1) NOT NULL PRIMARY KEY,
+    Waktu     NVARCHAR(25)      NOT NULL,
+    Username  NVARCHAR(50)      NOT NULL,
+    Role      NVARCHAR(30)      NOT NULL,
+    Modul     NVARCHAR(50)      NOT NULL,
+    Aksi      NVARCHAR(40)      NOT NULL,
+    Detail    NVARCHAR(300)     NULL
+);"
+        Using cmd As New SqlCommand(ddl, conn)
+            cmd.ExecuteNonQuery()
+        End Using
+
+        If Convert.ToInt32(New SqlCommand("SELECT COUNT(*) FROM dbo.Users", conn).ExecuteScalar()) = 0 Then
+            Using cmd As New SqlCommand("
+INSERT INTO dbo.Users (Username, Password, NamaLengkap, Role) VALUES
+(N'admin', N'admin123', N'Habil Rizky', N'Admin'),
+(N'dosen', N'dosen123', N'Dr. Hendra Wijaya, M.Kom', N'Dosen');", conn)
+                cmd.ExecuteNonQuery()
+            End Using
+        End If
+
+        If Convert.ToInt32(New SqlCommand("SELECT COUNT(*) FROM dbo.Mahasiswa", conn).ExecuteScalar()) = 0 Then
+            Using cmd As New SqlCommand("
+INSERT INTO dbo.Mahasiswa (Nim, Nama, ProgramStudi, Angkatan, Email, NoHp) VALUES
+(N'230101001', N'Habil Rizky', N'Teknik Informatika', 2023, N'habil.rizky@kampus.ac.id', N'081234560001'),
+(N'230101002', N'Annisa Putri', N'Teknik Informatika', 2023, N'annisa.putri@kampus.ac.id', N'081234560002'),
+(N'230101003', N'Sultan Pratama', N'Sistem Informasi', 2023, N'sultan.pratama@kampus.ac.id', N'081234560003'),
+(N'230101004', N'Tiwy Rahmadani', N'Sistem Informasi', 2023, N'tiwy.rahmadani@kampus.ac.id', N'081234560004'),
+(N'240101005', N'Raka Saputra', N'Teknik Informatika', 2024, N'raka.saputra@kampus.ac.id', N'081234560005'),
+(N'240101006', N'Nadia Kusuma', N'Ilmu Komputer', 2024, N'nadia.kusuma@kampus.ac.id', N'081234560006');", conn)
+                cmd.ExecuteNonQuery()
+            End Using
+        End If
+
+        If Convert.ToInt32(New SqlCommand("SELECT COUNT(*) FROM dbo.MataKuliah", conn).ExecuteScalar()) = 0 Then
+            Using cmd As New SqlCommand("
+INSERT INTO dbo.MataKuliah (KodeMk, NamaMk, Sks, Semester, DosenPengampu) VALUES
+(N'IF301', N'Pemrograman Visual', 3, 5, N'Dr. Hendra Wijaya, M.Kom'),
+(N'IF302', N'Basis Data Lanjut', 3, 5, N'Rina Marlina, M.T'),
+(N'SI303', N'Rekayasa Perangkat Lunak', 3, 5, N'Bambang Santoso, M.Kom'),
+(N'IF204', N'Struktur Data & Algoritma', 4, 3, N'Dian Anggraini, M.Cs'),
+(N'SI205', N'Jaringan Komputer', 3, 4, N'Fajar Nugroho, M.T');", conn)
+                cmd.ExecuteNonQuery()
+            End Using
+        End If
+
+        If Convert.ToInt32(New SqlCommand("SELECT COUNT(*) FROM dbo.Absensi", conn).ExecuteScalar()) = 0 Then
+            Dim t0 As String = DateTime.Today.ToString("yyyy-MM-dd")
+            Dim t1 As String = DateTime.Today.AddDays(-1).ToString("yyyy-MM-dd")
+            Dim t2 As String = DateTime.Today.AddDays(-2).ToString("yyyy-MM-dd")
+            Using cmd As New SqlCommand($"
+DECLARE @M1 INT = (SELECT IdMahasiswa FROM dbo.Mahasiswa WHERE Nim = N'230101001');
+DECLARE @M2 INT = (SELECT IdMahasiswa FROM dbo.Mahasiswa WHERE Nim = N'230101002');
+DECLARE @M3 INT = (SELECT IdMahasiswa FROM dbo.Mahasiswa WHERE Nim = N'230101003');
+DECLARE @M4 INT = (SELECT IdMahasiswa FROM dbo.Mahasiswa WHERE Nim = N'230101004');
+DECLARE @M5 INT = (SELECT IdMahasiswa FROM dbo.Mahasiswa WHERE Nim = N'240101005');
+DECLARE @M6 INT = (SELECT IdMahasiswa FROM dbo.Mahasiswa WHERE Nim = N'240101006');
+DECLARE @MK1 INT = (SELECT IdMataKuliah FROM dbo.MataKuliah WHERE KodeMk = N'IF301');
+DECLARE @MK2 INT = (SELECT IdMataKuliah FROM dbo.MataKuliah WHERE KodeMk = N'IF302');
+DECLARE @MK3 INT = (SELECT IdMataKuliah FROM dbo.MataKuliah WHERE KodeMk = N'SI303');
+INSERT INTO dbo.Absensi (IdMahasiswa, IdMataKuliah, Tanggal, PertemuanKe, StatusKehadiran, Keterangan) VALUES
+(@M1, @MK1, '{t0}', 14, N'Hadir', N'Tepat waktu'),
+(@M2, @MK1, '{t0}', 14, N'Hadir', N'Aktif diskusi'),
+(@M3, @MK1, '{t0}', 14, N'Izin', N'Izin kegiatan himpunan'),
+(@M4, @MK1, '{t0}', 14, N'Hadir', N'Tepat waktu'),
+(@M5, @MK2, '{t1}', 13, N'Sakit', N'Surat dokter terlampir'),
+(@M6, @MK2, '{t1}', 13, N'Alpa', N'Tanpa keterangan'),
+(@M1, @MK3, '{t2}', 12, N'Hadir', N'Presentasi kelompok'),
+(@M2, @MK3, '{t2}', 12, N'Hadir', N'Presentasi kelompok');", conn)
+                cmd.ExecuteNonQuery()
+            End Using
+        End If
+
+        If Convert.ToInt32(New SqlCommand("SELECT COUNT(*) FROM dbo.JadwalKuliah", conn).ExecuteScalar()) = 0 Then
+            Using cmd As New SqlCommand("
+DECLARE @MK1 INT = (SELECT IdMataKuliah FROM dbo.MataKuliah WHERE KodeMk = N'IF301');
+DECLARE @MK2 INT = (SELECT IdMataKuliah FROM dbo.MataKuliah WHERE KodeMk = N'IF302');
+DECLARE @MK3 INT = (SELECT IdMataKuliah FROM dbo.MataKuliah WHERE KodeMk = N'SI303');
+DECLARE @MK4 INT = (SELECT IdMataKuliah FROM dbo.MataKuliah WHERE KodeMk = N'IF204');
+DECLARE @MK5 INT = (SELECT IdMataKuliah FROM dbo.MataKuliah WHERE KodeMk = N'SI205');
+INSERT INTO dbo.JadwalKuliah (IdMataKuliah, Hari, JamMulai, JamSelesai, Ruangan, Kelas) VALUES
+(@MK1, N'Senin', N'08:00', N'10:30', N'Lab Komputer 1', N'TI-5A'),
+(@MK2, N'Selasa', N'10:30', N'13:00', N'Lab Basis Data', N'TI-5A'),
+(@MK3, N'Rabu', N'08:00', N'10:30', N'Ruang 302', N'SI-5B'),
+(@MK4, N'Kamis', N'13:00', N'16:00', N'Lab Pemrograman 2', N'TI-3A'),
+(@MK5, N'Jumat', N'09:00', N'11:30', N'Lab Jaringan', N'SI-4A');", conn)
+                cmd.ExecuteNonQuery()
+            End Using
+        End If
+
+        If Convert.ToInt32(New SqlCommand("SELECT COUNT(*) FROM dbo.AuditLog", conn).ExecuteScalar()) = 0 Then
+            Dim nowStr As String = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss")
+            Using cmd As New SqlCommand($"
+INSERT INTO dbo.AuditLog (Waktu, Username, Role, Modul, Aksi, Detail) VALUES
+('{nowStr}', N'admin', N'Admin', N'Sistem', N'Inisialisasi', N'Database SQL Server Online berhasil diinisialisasi.');", conn)
+                cmd.ExecuteNonQuery()
+            End Using
+        End If
+    End Sub
+
+    ''' <summary>
+    ''' Inisialisasi tabel &amp; seed data untuk PostgreSQL Online (Neon / Supabase / Aiven).
+    ''' </summary>
+    Private Shared Sub InitializePostgresSchemaAndSeed(conn As NpgsqlConnection)
+        Dim ddl As String = "
+CREATE TABLE IF NOT EXISTS Users (
+    IdUser SERIAL PRIMARY KEY,
+    Username VARCHAR(50) NOT NULL UNIQUE,
+    Password VARCHAR(100) NOT NULL,
+    NamaLengkap VARCHAR(100) NOT NULL,
+    Role VARCHAR(30) NOT NULL DEFAULT 'Dosen'
+);
+
+CREATE TABLE IF NOT EXISTS Mahasiswa (
+    IdMahasiswa SERIAL PRIMARY KEY,
+    Nim VARCHAR(20) NOT NULL UNIQUE,
+    Nama VARCHAR(100) NOT NULL,
+    ProgramStudi VARCHAR(80) NOT NULL,
+    Angkatan INT NOT NULL CHECK (Angkatan BETWEEN 2015 AND 2035),
+    Email VARCHAR(120) NULL,
+    NoHp VARCHAR(20) NULL
+);
+
+CREATE TABLE IF NOT EXISTS MataKuliah (
+    IdMataKuliah SERIAL PRIMARY KEY,
+    KodeMk VARCHAR(20) NOT NULL UNIQUE,
+    NamaMk VARCHAR(120) NOT NULL,
+    Sks INT NOT NULL CHECK (Sks BETWEEN 1 AND 6),
+    Semester INT NOT NULL CHECK (Semester BETWEEN 1 AND 8),
+    DosenPengampu VARCHAR(100) NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS Absensi (
+    IdAbsensi SERIAL PRIMARY KEY,
+    IdMahasiswa INT NOT NULL REFERENCES Mahasiswa(IdMahasiswa) ON DELETE RESTRICT,
+    IdMataKuliah INT NOT NULL REFERENCES MataKuliah(IdMataKuliah) ON DELETE RESTRICT,
+    Tanggal DATE NOT NULL,
+    PertemuanKe INT NOT NULL CHECK (PertemuanKe BETWEEN 1 AND 16),
+    StatusKehadiran VARCHAR(20) NOT NULL CHECK (StatusKehadiran IN ('Hadir', 'Izin', 'Sakit', 'Alpa')),
+    Keterangan VARCHAR(255) NULL,
+    UNIQUE (IdMahasiswa, IdMataKuliah, Tanggal)
+);
+
+CREATE TABLE IF NOT EXISTS JadwalKuliah (
+    IdJadwal SERIAL PRIMARY KEY,
+    IdMataKuliah INT NOT NULL REFERENCES MataKuliah(IdMataKuliah) ON DELETE CASCADE,
+    Hari VARCHAR(20) NOT NULL CHECK (Hari IN ('Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu')),
+    JamMulai VARCHAR(5) NOT NULL,
+    JamSelesai VARCHAR(5) NOT NULL,
+    Ruangan VARCHAR(50) NOT NULL,
+    Kelas VARCHAR(20) NOT NULL DEFAULT 'A'
+);
+
+CREATE TABLE IF NOT EXISTS AuditLog (
+    IdLog SERIAL PRIMARY KEY,
+    Waktu VARCHAR(25) NOT NULL,
+    Username VARCHAR(50) NOT NULL,
+    Role VARCHAR(30) NOT NULL,
+    Modul VARCHAR(50) NOT NULL,
+    Aksi VARCHAR(40) NOT NULL,
+    Detail VARCHAR(300) NULL
+);"
+        Using cmd As New NpgsqlCommand(ddl, conn)
+            cmd.ExecuteNonQuery()
+        End Using
+
+        If Convert.ToInt64(New NpgsqlCommand("SELECT COUNT(*) FROM Users", conn).ExecuteScalar()) = 0 Then
+            Using cmd As New NpgsqlCommand("
+INSERT INTO Users (Username, Password, NamaLengkap, Role) VALUES
+('admin', 'admin123', 'Habil Rizky', 'Admin'),
+('dosen', 'dosen123', 'Dr. Hendra Wijaya, M.Kom', 'Dosen');", conn)
+                cmd.ExecuteNonQuery()
+            End Using
+        End If
+
+        If Convert.ToInt64(New NpgsqlCommand("SELECT COUNT(*) FROM Mahasiswa", conn).ExecuteScalar()) = 0 Then
+            Using cmd As New NpgsqlCommand("
+INSERT INTO Mahasiswa (Nim, Nama, ProgramStudi, Angkatan, Email, NoHp) VALUES
+('230101001', 'Habil Rizky', 'Teknik Informatika', 2023, 'habil.rizky@kampus.ac.id', '081234560001'),
+('230101002', 'Annisa Putri', 'Teknik Informatika', 2023, 'annisa.putri@kampus.ac.id', '081234560002'),
+('230101003', 'Sultan Pratama', 'Sistem Informasi', 2023, 'sultan.pratama@kampus.ac.id', '081234560003'),
+('230101004', 'Tiwy Rahmadani', 'Sistem Informasi', 2023, 'tiwy.rahmadani@kampus.ac.id', '081234560004'),
+('240101005', 'Raka Saputra', 'Teknik Informatika', 2024, 'raka.saputra@kampus.ac.id', '081234560005'),
+('240101006', 'Nadia Kusuma', 'Ilmu Komputer', 2024, 'nadia.kusuma@kampus.ac.id', '081234560006');", conn)
+                cmd.ExecuteNonQuery()
+            End Using
+        End If
+
+        If Convert.ToInt64(New NpgsqlCommand("SELECT COUNT(*) FROM MataKuliah", conn).ExecuteScalar()) = 0 Then
+            Using cmd As New NpgsqlCommand("
+INSERT INTO MataKuliah (KodeMk, NamaMk, Sks, Semester, DosenPengampu) VALUES
+('IF301', 'Pemrograman Visual', 3, 5, 'Dr. Hendra Wijaya, M.Kom'),
+('IF302', 'Basis Data Lanjut', 3, 5, 'Rina Marlina, M.T'),
+('SI303', 'Rekayasa Perangkat Lunak', 3, 5, 'Bambang Santoso, M.Kom'),
+('IF204', 'Struktur Data & Algoritma', 4, 3, 'Dian Anggraini, M.Cs'),
+('SI205', 'Jaringan Komputer', 3, 4, 'Fajar Nugroho, M.T');", conn)
+                cmd.ExecuteNonQuery()
+            End Using
+        End If
+
+        If Convert.ToInt64(New NpgsqlCommand("SELECT COUNT(*) FROM Absensi", conn).ExecuteScalar()) = 0 Then
+            Dim t0 As String = DateTime.Today.ToString("yyyy-MM-dd")
+            Dim t1 As String = DateTime.Today.AddDays(-1).ToString("yyyy-MM-dd")
+            Dim t2 As String = DateTime.Today.AddDays(-2).ToString("yyyy-MM-dd")
+            Using cmd As New NpgsqlCommand($"
+INSERT INTO Absensi (IdMahasiswa, IdMataKuliah, Tanggal, PertemuanKe, StatusKehadiran, Keterangan) VALUES
+((SELECT IdMahasiswa FROM Mahasiswa WHERE Nim='230101001'), (SELECT IdMataKuliah FROM MataKuliah WHERE KodeMk='IF301'), '{t0}', 14, 'Hadir', 'Tepat waktu'),
+((SELECT IdMahasiswa FROM Mahasiswa WHERE Nim='230101002'), (SELECT IdMataKuliah FROM MataKuliah WHERE KodeMk='IF301'), '{t0}', 14, 'Hadir', 'Aktif diskusi'),
+((SELECT IdMahasiswa FROM Mahasiswa WHERE Nim='230101003'), (SELECT IdMataKuliah FROM MataKuliah WHERE KodeMk='IF301'), '{t0}', 14, 'Izin', 'Izin kegiatan himpunan'),
+((SELECT IdMahasiswa FROM Mahasiswa WHERE Nim='230101004'), (SELECT IdMataKuliah FROM MataKuliah WHERE KodeMk='IF301'), '{t0}', 14, 'Hadir', 'Tepat waktu'),
+((SELECT IdMahasiswa FROM Mahasiswa WHERE Nim='240101005'), (SELECT IdMataKuliah FROM MataKuliah WHERE KodeMk='IF302'), '{t1}', 13, 'Sakit', 'Surat dokter terlampir'),
+((SELECT IdMahasiswa FROM Mahasiswa WHERE Nim='240101006'), (SELECT IdMataKuliah FROM MataKuliah WHERE KodeMk='IF302'), '{t1}', 13, 'Alpa', 'Tanpa keterangan'),
+((SELECT IdMahasiswa FROM Mahasiswa WHERE Nim='230101001'), (SELECT IdMataKuliah FROM MataKuliah WHERE KodeMk='SI303'), '{t2}', 12, 'Hadir', 'Presentasi kelompok'),
+((SELECT IdMahasiswa FROM Mahasiswa WHERE Nim='230101002'), (SELECT IdMataKuliah FROM MataKuliah WHERE KodeMk='SI303'), '{t2}', 12, 'Hadir', 'Presentasi kelompok');", conn)
+                cmd.ExecuteNonQuery()
+            End Using
+        End If
+
+        If Convert.ToInt64(New NpgsqlCommand("SELECT COUNT(*) FROM JadwalKuliah", conn).ExecuteScalar()) = 0 Then
+            Using cmd As New NpgsqlCommand("
+INSERT INTO JadwalKuliah (IdMataKuliah, Hari, JamMulai, JamSelesai, Ruangan, Kelas) VALUES
+((SELECT IdMataKuliah FROM MataKuliah WHERE KodeMk='IF301'), 'Senin', '08:00', '10:30', 'Lab Komputer 1', 'TI-5A'),
+((SELECT IdMataKuliah FROM MataKuliah WHERE KodeMk='IF302'), 'Selasa', '10:30', '13:00', 'Lab Basis Data', 'TI-5A'),
+((SELECT IdMataKuliah FROM MataKuliah WHERE KodeMk='SI303'), 'Rabu', '08:00', '10:30', 'Ruang 302', 'SI-5B'),
+((SELECT IdMataKuliah FROM MataKuliah WHERE KodeMk='IF204'), 'Kamis', '13:00', '16:00', 'Lab Pemrograman 2', 'TI-3A'),
+((SELECT IdMataKuliah FROM MataKuliah WHERE KodeMk='SI205'), 'Jumat', '09:00', '11:30', 'Lab Jaringan', 'SI-4A');", conn)
+                cmd.ExecuteNonQuery()
+            End Using
+        End If
+
+        If Convert.ToInt64(New NpgsqlCommand("SELECT COUNT(*) FROM AuditLog", conn).ExecuteScalar()) = 0 Then
+            Dim nowStr As String = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss")
+            Using cmd As New NpgsqlCommand($"
+INSERT INTO AuditLog (Waktu, Username, Role, Modul, Aksi, Detail) VALUES
+('{nowStr}', 'admin', 'Admin', 'Sistem', 'Inisialisasi', 'Database PostgreSQL Online berhasil diinisialisasi.');", conn)
+                cmd.ExecuteNonQuery()
+            End Using
+        End If
     End Sub
 
     Private Shared Sub InitializeSqliteSchemaAndSeed()
@@ -634,4 +1141,3 @@ INSERT INTO AuditLog (Waktu, Username, Role, Modul, Aksi, Detail) VALUES
         Return String.Empty
     End Function
 End Class
-

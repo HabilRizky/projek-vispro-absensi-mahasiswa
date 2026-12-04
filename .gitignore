@@ -12,6 +12,8 @@ obj/
 *.ndf
 *.db
 localdata/
+dbconfig.json
+release/
 
 # OS files
 .DS_Store

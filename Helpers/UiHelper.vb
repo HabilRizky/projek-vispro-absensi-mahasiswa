@@ -52,6 +52,7 @@ Public NotInheritable Class UiHelper
             .Font = New Font("Segoe UI", 9.0F, FontStyle.Bold),
             .Cursor = Cursors.Hand,
             .Size = New Size(width, height),
+            .UseMnemonic = False,
             .UseVisualStyleBackColor = False
         }
         btn.FlatAppearance.BorderSize = 0
@@ -129,10 +130,15 @@ Public NotInheritable Class UiHelper
         AddHandler dgv.CellFormatting, Sub(s, e)
                                            If e.Value Is Nothing OrElse IsDBNull(e.Value) Then Return
                                            Dim fmt As String = dgv.Columns(e.ColumnIndex).DefaultCellStyle.Format
-                                           If String.Equals(fmt, "dd/MM/yyyy", StringComparison.OrdinalIgnoreCase) AndAlso TypeOf e.Value Is String Then
-                                               Dim parsed As DateTime
-                                               If DateTime.TryParse(DirectCast(e.Value, String), parsed) Then
-                                                   e.Value = parsed.ToString("dd/MM/yyyy")
+                                           If String.Equals(fmt, "dd/MM/yyyy", StringComparison.OrdinalIgnoreCase) Then
+                                               If TypeOf e.Value Is String Then
+                                                   Dim parsed As DateTime
+                                                   If DateTime.TryParse(DirectCast(e.Value, String), parsed) Then
+                                                       e.Value = parsed.ToString("dd/MM/yyyy")
+                                                       e.FormattingApplied = True
+                                                   End If
+                                               ElseIf TypeOf e.Value Is DateOnly Then
+                                                   e.Value = DirectCast(e.Value, DateOnly).ToString("dd/MM/yyyy")
                                                    e.FormattingApplied = True
                                                End If
                                            End If
