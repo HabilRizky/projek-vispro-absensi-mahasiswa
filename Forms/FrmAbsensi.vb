@@ -138,12 +138,13 @@ Public Class FrmAbsensi
         cmbMataKuliah.ValueMember = "IdMataKuliah"
         cmbMataKuliah.DataSource = dtMk
 
-        Dim dtMkFilter As DataTable = dtMk.Copy()
-        Dim allRow As DataRow = dtMkFilter.NewRow()
-        allRow("IdMataKuliah") = 0
-        allRow("KodeMk") = ""
-        allRow("NamaMk") = "Semua Mata Kuliah"
-        dtMkFilter.Rows.InsertAt(allRow, 0)
+        Dim dtMkFilter As New DataTable()
+        dtMkFilter.Columns.Add("IdMataKuliah", GetType(Integer))
+        dtMkFilter.Columns.Add("NamaMk", GetType(String))
+        dtMkFilter.Rows.Add(0, "Semua Mata Kuliah")
+        For Each r As DataRow In dtMk.Rows
+            dtMkFilter.Rows.Add(Convert.ToInt32(r("IdMataKuliah")), Convert.ToString(r("NamaMk")))
+        Next
         cmbFilterMk.DisplayMember = "NamaMk"
         cmbFilterMk.ValueMember = "IdMataKuliah"
         cmbFilterMk.DataSource = dtMkFilter

@@ -1,6 +1,6 @@
 # Desain Database Relasional — Sistem Absensi Mahasiswa
 
-Database **SQL Server LocalDB** (`AbsensiMahasiswaDB`) terdiri dari 6 tabel relasional:
+Database relasional **PRESENSIKU** mendukung **Supabase PostgreSQL Online** (`https://zaibffnciydfqiihdxxw.supabase.co`), **SQL Server LocalDB** (`AbsensiMahasiswaDB`), dan fallback **SQLite** lokal, terdiri dari 6 tabel relasional:
 
 1. **`Users`** (`IdUser PK`, `Username UNIQUE`, `Password`, `NamaLengkap`, `Role`)
 2. **`Mahasiswa`** (`IdMahasiswa PK`, `Nim UNIQUE`, `Nama`, `ProgramStudi`, `Angkatan`, `Email`, `NoHp`)

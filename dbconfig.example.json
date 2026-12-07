@@ -1,5 +1,5 @@
 {
   "Provider": "PostgreSql",
-  "ConnectionString": "postgresql://USER:PASSWORD@ep-your-project.ap-southeast-1.aws.neon.tech/neondb?sslmode=require"
+  "ConnectionString": "postgresql://postgres.zaibffnciydfqiihdxxw:PASSWORD_DATABASE_ANDA@aws-0-ap-southeast-1.pooler.supabase.com:5432/postgres?sslmode=require"
 }
 

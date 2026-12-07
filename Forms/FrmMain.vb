@@ -139,6 +139,11 @@ Public Class FrmMain
     End Function
 
     Private Sub InitializeHeaderClock()
+        lblUserInfo.Location = New Point(lblUserInfo.Location.X, 10)
+        lblUserInfo.Height = 24
+        lblDbStatus.Location = New Point(lblDbStatus.Location.X, 36)
+        lblDbStatus.Height = 20
+
         lblClock = New Label() With {
             .AutoSize = True,
             .Font = New Font("Segoe UI", 8.5F, FontStyle.Regular),
@@ -161,7 +166,7 @@ Public Class FrmMain
 
         pnlAnalyticsStrip = New Panel() With {
             .Dock = DockStyle.Top,
-            .Height = 114,
+            .Height = 126,
             .Padding = New Padding(0, 0, 0, 12)
         }
 

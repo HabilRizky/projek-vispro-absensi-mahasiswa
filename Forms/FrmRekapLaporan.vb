@@ -172,15 +172,17 @@ Public Class FrmRekapLaporan
         UiHelper.StyleDataGridView(dgvRekapMhs)
         UiHelper.StyleDataGridView(dgvRekapMk)
 
-        Dim dtMk As DataTable = _mkRepo.GetAll()
-        Dim allRow As DataRow = dtMk.NewRow()
-        allRow("IdMataKuliah") = 0
-        allRow("KodeMk") = ""
-        allRow("NamaMk") = "Semua Mata Kuliah"
-        dtMk.Rows.InsertAt(allRow, 0)
+        Dim dtMkRaw As DataTable = _mkRepo.GetAll()
+        Dim dtMkFilter As New DataTable()
+        dtMkFilter.Columns.Add("IdMataKuliah", GetType(Integer))
+        dtMkFilter.Columns.Add("NamaMk", GetType(String))
+        dtMkFilter.Rows.Add(0, "Semua Mata Kuliah")
+        For Each r As DataRow In dtMkRaw.Rows
+            dtMkFilter.Rows.Add(Convert.ToInt32(r("IdMataKuliah")), Convert.ToString(r("NamaMk")))
+        Next
         cmbFilterMk.DisplayMember = "NamaMk"
         cmbFilterMk.ValueMember = "IdMataKuliah"
-        cmbFilterMk.DataSource = dtMk
+        cmbFilterMk.DataSource = dtMkFilter
         cmbFilterMk.SelectedIndex = 0
         cmbFilterProdi.SelectedIndex = 0
 

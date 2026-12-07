@@ -4,6 +4,15 @@ Imports Microsoft.VisualBasic.ApplicationServices
 
 Namespace My
     Partial Friend Class MyApplication
+        Private Sub MyApplication_ApplyApplicationDefaults(sender As Object, e As ApplyApplicationDefaultsEventArgs) Handles Me.ApplyApplicationDefaults
+            e.HighDpiMode = HighDpiMode.DpiUnawareGdiScaled
+        End Sub
+
+        Private Sub MyApplication_UnhandledException(sender As Object, e As UnhandledExceptionEventArgs) Handles Me.UnhandledException
+            UiHelper.ShowError($"Terjadi kendala tak terduga:{Environment.NewLine}{e.Exception.Message}", "Informasi Sistem")
+            e.ExitApplication = False
+        End Sub
+
         Private Sub MyApplication_Startup(sender As Object, e As StartupEventArgs) Handles Me.Startup
             If e.CommandLine Is Nothing OrElse e.CommandLine.Count < 2 Then Return
             If Not String.Equals(e.CommandLine(0), "--verify-and-capture", StringComparison.OrdinalIgnoreCase) Then Return
@@ -159,7 +168,7 @@ Namespace My
                     loginFrm.Show()
                     loginFrm.txtUsername.Text = "admin"
                     loginFrm.txtPassword.Text = "admin123"
-                    loginFrm.lblDbStatus.Text = $"DB: {DatabaseHelper.ActiveEngineLabel}"
+                    loginFrm.lblDbStatus.Text = $"DB: {DatabaseHelper.ActiveEngineLabel} (Terhubung)"
                     loginFrm.lblDbStatus.ForeColor = UiHelper.SuccessColor
                     loginFrm.btnInitDb.Visible = False
                     Application.DoEvents()
@@ -168,15 +177,6 @@ Namespace My
                     Application.DoEvents()
                     CaptureFormToPng(loginFrm, Path.Combine(outDir, "01b_FrmLogin_FullSize.png"))
                     loginFrm.Close()
-                End Using
-
-                Using dbDlg As New FrmDbSettings()
-                    dbDlg.StartPosition = FormStartPosition.Manual
-                    dbDlg.Location = New Point(-2000, -2000)
-                    dbDlg.Show()
-                    Application.DoEvents()
-                    CaptureFormToPng(dbDlg, Path.Combine(outDir, "12_FrmDbSettings.png"))
-                    dbDlg.Close()
                 End Using
 
                 Using regFrm As New FrmRegister()
@@ -258,6 +258,36 @@ Namespace My
 
                     mainFrm.Close()
                 End Using
+
+                ' 11. Uji Regresi Mode SQLite (memastikan FrmAbsensi & FrmRekapLaporan tidak crash Column Sks null di laptop tanpa LocalDB)
+                Dim sqliteErr As String = String.Empty
+                DatabaseHelper.ForceSqliteForTesting = True
+                Dim sqliteInitOk As Boolean = DatabaseHelper.ReloadConfigurationAndInitialize(sqliteErr)
+                Dim sqliteFormsOk As Boolean = False
+                If sqliteInitOk Then
+                    Using sqliteMain As New FrmMain()
+                        sqliteMain.SkipLoginForDemoCapture = True
+                        sqliteMain.StartPosition = FormStartPosition.Manual
+                        sqliteMain.Location = New Point(-2000, -2000)
+                        sqliteMain.Size = New Size(1180, 680)
+                        sqliteMain.Show()
+                        Application.DoEvents()
+                        sqliteMain.ShowModuleForDemo("absensi")
+                        Application.DoEvents()
+                        sqliteMain.ShowModuleForDemo("rekap")
+                        Application.DoEvents()
+                        sqliteMain.ShowModuleForDemo("massal")
+                        Application.DoEvents()
+                        sqliteMain.ShowModuleForDemo("jadwal")
+                        Application.DoEvents()
+                        sqliteFormsOk = True
+                        sqliteMain.Close()
+                    End Using
+                End If
+                DatabaseHelper.ForceSqliteForTesting = False
+                DatabaseHelper.ReloadConfigurationAndInitialize(sqliteErr)
+                logs.Add($"[{(If(sqliteInitOk AndAlso sqliteFormsOk, "PASS", "FAIL"))}] Uji Regresi Mode SQLite (FrmAbsensi, FrmRekapLaporan, FrmAbsensiMassal, FrmJadwalKuliah tanpa error)")
+                If Not (sqliteInitOk AndAlso sqliteFormsOk) Then allPassed = False
 
                 logs.Add($"[{(If(allPassed, "ALL_PASS", "SOME_FAIL"))}] Ringkasan Verifikasi Akhir")
             Catch ex As Exception

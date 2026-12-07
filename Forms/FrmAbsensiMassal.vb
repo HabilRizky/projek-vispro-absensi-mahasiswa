@@ -80,26 +80,26 @@ Public Class FrmAbsensiMassal
             .BackColor = Color.FromArgb(248, 250, 252)
         }
 
-        btnSemuaHadir = UiHelper.CreateFlatButton("Semua Hadir", UiHelper.SuccessColor, Color.White, 108, 30)
+        btnSemuaHadir = UiHelper.CreateFlatButton("Semua Hadir", UiHelper.SuccessColor, Color.White, 114, 30)
         btnSemuaHadir.Location = New Point(16, 7)
 
-        btnSemuaIzin = UiHelper.CreateFlatButton("Semua Izin", UiHelper.InfoColor, Color.White, 98, 30)
-        btnSemuaIzin.Location = New Point(132, 7)
+        btnSemuaIzin = UiHelper.CreateFlatButton("Semua Izin", UiHelper.InfoColor, Color.White, 102, 30)
+        btnSemuaIzin.Location = New Point(138, 7)
 
-        btnSemuaAlpa = UiHelper.CreateFlatButton("Semua Alpa", UiHelper.DangerColor, Color.White, 98, 30)
-        btnSemuaAlpa.Location = New Point(238, 7)
+        btnSemuaAlpa = UiHelper.CreateFlatButton("Semua Alpa", UiHelper.DangerColor, Color.White, 102, 30)
+        btnSemuaAlpa.Location = New Point(248, 7)
 
         lblRingkasan = New Label() With {
             .AutoSize = True,
             .Font = New Font("Segoe UI", 9.0F, FontStyle.Bold),
             .ForeColor = UiHelper.TextPrimaryColor,
-            .Location = New Point(352, 13),
+            .Location = New Point(362, 13),
             .Text = "Hadir: 0 | Izin: 0 | Sakit: 0 | Alpa: 0"
         }
 
-        btnSimpanKelas = UiHelper.CreateFlatButton("Simpan Absensi Kelas", UiHelper.PrimaryColor, Color.White, 175, 32)
+        btnSimpanKelas = UiHelper.CreateFlatButton("Simpan Absensi Kelas", UiHelper.PrimaryColor, Color.White, 184, 32)
         btnSimpanKelas.Anchor = AnchorStyles.Top Or AnchorStyles.Right
-        btnSimpanKelas.Location = New Point(714, 6)
+        btnSimpanKelas.Location = New Point(705, 6)
 
         pnlActions.Controls.AddRange({btnSemuaHadir, btnSemuaIzin, btnSemuaAlpa, lblRingkasan, btnSimpanKelas})
         pnlConfig.Controls.AddRange({lblTitle, lblMk, cmbMataKuliah, lblTanggal, dtpTanggal, lblPertemuan, numPertemuan, lblProdi, cmbProdi, btnMuatKelas, pnlActions})

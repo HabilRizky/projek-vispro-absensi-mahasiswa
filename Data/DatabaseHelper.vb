@@ -39,9 +39,16 @@ Public NotInheritable Class DatabaseHelper
     End Sub
 
     Public Const DatabaseName As String = "AbsensiMahasiswaDB"
+    ''' <summary>
+    ''' Connection String PostgreSQL Session Pooler untuk proyek Supabase https://zaibffnciydfqiihdxxw.supabase.co.
+    ''' Diisi setelah password database Supabase tersedia, atau dibaca otomatis dari dbconfig.json di sebelah .exe.
+    ''' </summary>
+    Public Const DefaultSupabaseConnectionString As String = ""
+
     Private Shared _activeEngine As DatabaseEngine = DatabaseEngine.SqlServerLocalDb
     Private Shared _customConnectionString As String = String.Empty
     Private Shared _initialized As Boolean = False
+    Friend Shared ForceSqliteForTesting As Boolean = False
 
     Private Shared ReadOnly PgColumnMap As New Dictionary(Of String, String)(StringComparer.OrdinalIgnoreCase) From {
         {"iduser", "IdUser"}, {"username", "Username"}, {"password", "Password"}, {"namalengkap", "NamaLengkap"}, {"role", "Role"},
@@ -69,9 +76,9 @@ Public NotInheritable Class DatabaseHelper
     Public Shared ReadOnly Property ActiveEngineLabel As String
         Get
             Select Case _activeEngine
-                Case DatabaseEngine.PostgreSql : Return "PostgreSQL Online"
+                Case DatabaseEngine.PostgreSql : Return "Supabase PostgreSQL Online"
                 Case DatabaseEngine.SqlServerRemote : Return "SQL Server Online"
-                Case DatabaseEngine.SqliteLocal : Return "Local Persistent DB (SQLite)"
+                Case DatabaseEngine.SqliteLocal : Return "Local DB (SQLite)"
                 Case Else : Return "SQL Server LocalDB"
             End Select
         End Get
@@ -198,17 +205,23 @@ Public NotInheritable Class DatabaseHelper
                     End Using
                 End Using
                 NormalizePostgresColumns(dt)
+                RelaxDataTableConstraints(dt)
                 Return dt
 
             Case DatabaseEngine.SqliteLocal
                 Using conn As SqliteConnection = GetSqliteConnection()
                     Using cmd As New SqliteCommand(sql, conn)
                         AttachSqliteParameters(cmd, params)
-                        Using reader As SqliteDataReader = cmd.ExecuteReader()
-                            dt.Load(reader)
+                        Using ds As New DataSet() With {.EnforceConstraints = False}
+                            ds.Tables.Add(dt)
+                            Using reader As SqliteDataReader = cmd.ExecuteReader()
+                                dt.Load(reader)
+                            End Using
+                            ds.Tables.Remove(dt)
                         End Using
                     End Using
                 End Using
+                RelaxDataTableConstraints(dt)
                 Return dt
 
             Case Else
@@ -220,6 +233,7 @@ Public NotInheritable Class DatabaseHelper
                         End Using
                     End Using
                 End Using
+                RelaxDataTableConstraints(dt)
                 Return dt
         End Select
     End Function
@@ -288,12 +302,32 @@ Public NotInheritable Class DatabaseHelper
 
     Public Shared Function EnsureDatabaseInitialized(ByRef errorMessage As String) As Boolean
         errorMessage = String.Empty
-        Dim cfg As DbConfig = DbConfig.Load()
 
-        ' 0A. Mode PostgreSQL Online (Neon / Supabase / Aiven) dari dbconfig.json
-        If String.Equals(cfg.Provider, "PostgreSql", StringComparison.OrdinalIgnoreCase) AndAlso Not String.IsNullOrWhiteSpace(cfg.ConnectionString) Then
+        ' Mode uji otomatis khusus SQLite
+        If ForceSqliteForTesting Then
             Try
-                Dim normalized As String = DbConfig.NormalizePostgresConnectionString(cfg.ConnectionString)
+                InitializeSqliteSchemaAndSeed()
+                _activeEngine = DatabaseEngine.SqliteLocal
+                _initialized = True
+                Return True
+            Catch ex As Exception
+                errorMessage = ex.Message
+                Return False
+            End Try
+        End If
+
+        Dim cfg As DbConfig = DbConfig.Load()
+        Dim supabaseUri As String = String.Empty
+        If String.Equals(cfg.Provider, "PostgreSql", StringComparison.OrdinalIgnoreCase) AndAlso Not String.IsNullOrWhiteSpace(cfg.ConnectionString) Then
+            supabaseUri = cfg.ConnectionString
+        ElseIf Not String.IsNullOrWhiteSpace(DefaultSupabaseConnectionString) Then
+            supabaseUri = DefaultSupabaseConnectionString
+        End If
+
+        ' 0A. Prioritas Utama Online: Supabase / PostgreSQL Online
+        If Not String.IsNullOrWhiteSpace(supabaseUri) Then
+            Try
+                Dim normalized As String = DbConfig.NormalizePostgresConnectionString(supabaseUri)
                 Using conn As New NpgsqlConnection(normalized)
                     conn.Open()
                     InitializePostgresSchemaAndSeed(conn)
@@ -303,13 +337,12 @@ Public NotInheritable Class DatabaseHelper
                 _initialized = True
                 Return True
             Catch ex As Exception
-                errorMessage = $"Koneksi PostgreSQL Online gagal: {ex.Message}"
-                _initialized = False
-                Return False
+                ' Jika koneksi internet / Supabase tidak terjangkau, catat pesan dan fallback otomatis ke lokal agar demo tetap jalan
+                errorMessage = $"Koneksi Supabase Online gagal ({ex.Message}); beralih ke mode lokal."
             End Try
         End If
 
-        ' 0B. Mode SQL Server Online (MonsterASP / Somee / Azure SQL) dari dbconfig.json
+        ' 0B. Mode SQL Server Online dari dbconfig.json (opsional)
         If String.Equals(cfg.Provider, "SqlServer", StringComparison.OrdinalIgnoreCase) AndAlso Not String.IsNullOrWhiteSpace(cfg.ConnectionString) Then
             Try
                 Dim connStr As String = cfg.ConnectionString.Trim()
@@ -323,8 +356,6 @@ Public NotInheritable Class DatabaseHelper
                 Return True
             Catch ex As Exception
                 errorMessage = $"Koneksi SQL Server Online gagal: {ex.Message}"
-                _initialized = False
-                Return False
             End Try
         End If
 
@@ -673,6 +704,16 @@ Public NotInheritable Class DatabaseHelper
             If PgColumnMap.TryGetValue(col.ColumnName, canonical) Then
                 col.ColumnName = canonical
             End If
+        Next
+    End Sub
+
+    Private Shared Sub RelaxDataTableConstraints(dt As DataTable)
+        If dt Is Nothing Then Return
+        dt.Constraints.Clear()
+        For Each col As DataColumn In dt.Columns
+            col.AllowDBNull = True
+            col.ReadOnly = False
+            col.Unique = False
         Next
     End Sub
 

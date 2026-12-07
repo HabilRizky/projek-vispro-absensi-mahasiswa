@@ -32,9 +32,9 @@ Aplikasi desktop **Sistem Absensi Mahasiswa** berbasis **Visual Basic .NET (VB.N
 | Bahasa Pemrograman | Visual Basic .NET (VB.NET) |
 | Framework GUI | Windows Forms (.NET 10 Windows) |
 | IDE | Microsoft Visual Studio |
-| Database Online (Multi-Laptop) | **PostgreSQL Online** (Neon.tech / Supabase / Aiven) & **SQL Server Online** (MonsterASP / Somee / Azure) via `dbconfig.json` / tombol **Pengaturan DB** |
+| Database Online (Multi-Laptop) | **Supabase PostgreSQL** (`https://zaibffnciydfqiihdxxw.supabase.co`) via `dbconfig.json` / `DefaultSupabaseConnectionString` |
 | Database Lokal Utama | SQL Server Express LocalDB (`(LocalDB)\MSSQLLocalDB`) |
-| Fallback Offline Lokal | SQLite Persisten (`localdata/AbsensiMahasiswa.db`) bila LocalDB belum terpasang |
+| Fallback Offline Lokal | SQLite Persisten (`localdata/AbsensiMahasiswa.db`) bila offline atau LocalDB belum terpasang |
 | Akses Data | ADO.NET (`Microsoft.Data.SqlClient` + `Npgsql` + `Microsoft.Data.Sqlite`) |
 
 ---
@@ -42,10 +42,9 @@ Aplikasi desktop **Sistem Absensi Mahasiswa** berbasis **Visual Basic .NET (VB.N
 ## 3. Cara Menjalankan Aplikasi
 1. Buka `AbsensiMahasiswa.slnx` di Visual Studio dan tekan **F5** (atau jalankan `dotnet run`), atau klik 2x file standalone `AbsensiMahasiswa.exe`.
 2. Database beserta 6 tabel dan data contoh otomatis dibuat saat pertama kali dibuka.
-3. **Untuk memakai Database Online bersama tim (beda laptop, data sinkron real-time):**
-   - Buat database PostgreSQL gratis di [neon.tech](https://neon.tech) atau [supabase.com](https://supabase.com) (tanpa kartu kredit), lalu salin Connection URI (`postgresql://...`).
-   - Di layar Login, klik **Pengaturan DB** → pilih **PostgreSQL Online** → tempel URI → klik **Tes & Inisialisasi DB** → **Simpan & Terapkan**.
-   - File `dbconfig.json` otomatis tersimpan di sebelah `AbsensiMahasiswa.exe` dan bisa langsung dibagikan bersama `.exe` ke anggota tim lain.
+3. **Untuk koneksi ke Supabase Online (`https://zaibffnciydfqiihdxxw.supabase.co`):**
+   - Ambil URI **Session Pooler** dari dashboard Supabase (`Connect → Connection String → URI → Session pooler`), lalu simpan di file `dbconfig.json` di sebelah `AbsensiMahasiswa.exe` (contoh format ada di `dbconfig.example.json`) atau di konstanta `DefaultSupabaseConnectionString` pada `Data/DatabaseHelper.vb`.
+   - Jika sedang offline / tanpa internet, aplikasi otomatis fallback ke LocalDB/SQLite lokal agar tetap dapat didemokan tanpa error.
 4. Login dengan akun demo:
    - **Admin:** `admin` / `admin123`
    - **Dosen:** `dosen` / `dosen123`

@@ -34,21 +34,21 @@ Public Class FrmLogAktivitas
         Dim lblSub As New Label() With {.AutoSize = True, .Font = New Font("Segoe UI", 8.5F), .ForeColor = UiHelper.TextMutedColor, .Location = New Point(16, 34), .Text = "Memantau seluruh perubahan data akademik, login, ekspor laporan, serta mencadangkan seluruh tabel database ke folder lokal."}
 
         Dim lblCari As New Label() With {.AutoSize = True, .Font = New Font("Segoe UI", 9.0F, FontStyle.Bold), .Location = New Point(16, 66), .Text = "Cari:"}
-        txtCari = New TextBox() With {.Font = New Font("Segoe UI", 9.25F), .Location = New Point(54, 62), .Size = New Size(220, 24), .PlaceholderText = "User, aksi, atau detail..."}
+        txtCari = New TextBox() With {.Font = New Font("Segoe UI", 9.25F), .Location = New Point(58, 62), .Size = New Size(214, 24), .PlaceholderText = "User, aksi, atau detail..."}
 
-        Dim lblMod As New Label() With {.AutoSize = True, .Font = New Font("Segoe UI", 9.0F, FontStyle.Bold), .Location = New Point(286, 66), .Text = "Modul:"}
-        cmbModul = New ComboBox() With {.DropDownStyle = ComboBoxStyle.DropDownList, .Font = New Font("Segoe UI", 9.0F), .Location = New Point(338, 62), .Size = New Size(138, 24)}
+        Dim lblMod As New Label() With {.AutoSize = True, .Font = New Font("Segoe UI", 9.0F, FontStyle.Bold), .Location = New Point(284, 66), .Text = "Modul:"}
+        cmbModul = New ComboBox() With {.DropDownStyle = ComboBoxStyle.DropDownList, .Font = New Font("Segoe UI", 9.0F), .Location = New Point(342, 62), .Size = New Size(134, 24)}
 
-        btnRefresh = UiHelper.CreateFlatButton("Muat Ulang", Color.FromArgb(226, 232, 240), Color.FromArgb(51, 65, 85), 96, 30)
+        btnRefresh = UiHelper.CreateFlatButton("Muat Ulang", Color.FromArgb(226, 232, 240), Color.FromArgb(51, 65, 85), 104, 30)
         btnRefresh.Location = New Point(486, 59)
 
-        btnExportCsv = UiHelper.CreateFlatButton("Ekspor Log CSV", UiHelper.SuccessColor, Color.White, 122, 30)
+        btnExportCsv = UiHelper.CreateFlatButton("Ekspor Log CSV", UiHelper.SuccessColor, Color.White, 128, 30)
         btnExportCsv.Anchor = AnchorStyles.Top Or AnchorStyles.Right
-        btnExportCsv.Location = New Point(604, 59)
+        btnExportCsv.Location = New Point(596, 59)
 
-        btnBackupDb = UiHelper.CreateFlatButton("Backup Data Sistem", UiHelper.PrimaryColor, Color.White, 154, 30)
+        btnBackupDb = UiHelper.CreateFlatButton("Backup Data Sistem", UiHelper.PrimaryColor, Color.White, 158, 30)
         btnBackupDb.Anchor = AnchorStyles.Top Or AnchorStyles.Right
-        btnBackupDb.Location = New Point(734, 59)
+        btnBackupDb.Location = New Point(732, 59)
 
         pnlTopCard.Controls.AddRange({lblTitle, lblSub, lblCari, txtCari, lblMod, cmbModul, btnRefresh, btnExportCsv, btnBackupDb})
 
