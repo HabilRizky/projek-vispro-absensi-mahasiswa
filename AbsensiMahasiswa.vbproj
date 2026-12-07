@@ -37,6 +37,7 @@
 
   <ItemGroup>
     <EmbeddedResource Include="Assets\auth_hero.png" />
+    <EmbeddedResource Include="dbconfig.json" LogicalName="AbsensiMahasiswa.dbconfig.json" Condition="Exists('dbconfig.json')" />
   </ItemGroup>
 
   <ItemGroup>

@@ -18,11 +18,29 @@ Public Class DbConfig
 
     Public Shared Function Load() As DbConfig
         Try
+            Dim json As String = String.Empty
             Dim path As String = ConfigFilePath
-            If Not File.Exists(path) Then
+            If File.Exists(path) Then
+                json = File.ReadAllText(path)
+            Else
+                ' Baca dari embedded resource di dalam .exe agar tetap berjalan walau hanya file .exe tunggal yang disalin
+                Dim asm = Reflection.Assembly.GetExecutingAssembly()
+                Dim resName As String = asm.GetManifestResourceNames().FirstOrDefault(Function(n) n.EndsWith("dbconfig.json", StringComparison.OrdinalIgnoreCase))
+                If Not String.IsNullOrEmpty(resName) Then
+                    Using stream = asm.GetManifestResourceStream(resName)
+                        If stream IsNot Nothing Then
+                            Using reader As New StreamReader(stream)
+                                json = reader.ReadToEnd()
+                            End Using
+                        End If
+                    End Using
+                End If
+            End If
+
+            If String.IsNullOrWhiteSpace(json) Then
                 Return New DbConfig()
             End If
-            Dim json As String = File.ReadAllText(path)
+
             Dim cfg As DbConfig = JsonSerializer.Deserialize(Of DbConfig)(json, New JsonSerializerOptions() With {
                 .PropertyNameCaseInsensitive = True
             })

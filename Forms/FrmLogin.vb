@@ -62,9 +62,9 @@ Public Class FrmLogin
             btnKeluar.Location = New Point(304, 236)
             btnKeluar.Size = New Size(90, 38)
 
-            lblDbStatus.Location = New Point(26, 294)
-            lblDbStatus.AutoSize = False
-            lblDbStatus.Size = New Size(368, 24)
+            ' Sembunyikan label status DB di bawah form login agar tampilan lebih bersih
+            lblDbStatus.Visible = False
+            btnInitDb.Visible = False
 
             ' Dukungan tombol Enter saat login (tanpa perlu klik, tetapi klik tombol Masuk tetap berfungsi)
             Me.AcceptButton = btnLogin
@@ -74,7 +74,7 @@ Public Class FrmLogin
             ' Tata letak Split-Screen: Ilustrasi & branding di kiri, Form Login ringkas di kanan
             UiHelper.WrapInSplitAuthLayout(
                 Me,
-                New Size(420, 336),
+                New Size(420, 296),
                 "Sistem Absensi Mahasiswa",
                 "Kelola kehadiran kelas, jadwal perkuliahan, dan kelayakan UAS dalam satu platform desktop modern.",
                 rightPaneWidth:=468)
@@ -82,8 +82,7 @@ Public Class FrmLogin
             Me.MinimumSize = New Size(840, 500)
         End If
 
-        lblDbStatus.Text = "Status DB: Memeriksa koneksi..."
-        lblDbStatus.ForeColor = UiHelper.TextMutedColor
+        lblDbStatus.Visible = False
         btnInitDb.Visible = False
         txtUsername.Focus()
     End Sub
@@ -168,8 +167,7 @@ Public Class FrmLogin
     End Sub
 
     Private Async Function CheckAndInitializeDatabaseAsync(showDialogOnError As Boolean) As Task
-        lblDbStatus.Text = "Status DB: Memeriksa koneksi..."
-        lblDbStatus.ForeColor = UiHelper.TextMutedColor
+        lblDbStatus.Visible = False
         btnLogin.Enabled = False
         btnDaftarAkun.Enabled = False
         btnInitDb.Enabled = False
@@ -178,9 +176,9 @@ Public Class FrmLogin
             Function()
                 Dim dbError As String = String.Empty
                 If DatabaseHelper.ReloadConfigurationAndInitialize(dbError) Then
-                    Return (Success:=True, LabelText:=$"DB: {DatabaseHelper.ActiveEngineLabel} (Terhubung)", ErrorText:=String.Empty)
+                    Return (Success:=True, ErrorText:=String.Empty)
                 End If
-                Return (Success:=False, LabelText:="DB: Gagal terhubung ke database", ErrorText:=dbError)
+                Return (Success:=False, ErrorText:=dbError)
             End Function)
 
         If Me.IsDisposed Then Return
@@ -188,18 +186,11 @@ Public Class FrmLogin
         btnLogin.Enabled = True
         btnDaftarAkun.Enabled = True
         btnInitDb.Enabled = True
+        lblDbStatus.Visible = False
+        btnInitDb.Visible = False
 
-        If result.Success Then
-            lblDbStatus.Text = result.LabelText
-            lblDbStatus.ForeColor = UiHelper.SuccessColor
-            btnInitDb.Visible = False
-        Else
-            lblDbStatus.Text = result.LabelText
-            lblDbStatus.ForeColor = UiHelper.DangerColor
-            btnInitDb.Visible = False
-            If showDialogOnError Then
-                UiHelper.ShowError($"Inisialisasi database gagal: {result.ErrorText}", "Kesalahan Database")
-            End If
+        If Not result.Success AndAlso showDialogOnError Then
+            UiHelper.ShowError($"Inisialisasi database gagal: {result.ErrorText}", "Kesalahan Database")
         End If
     End Function
 End Class

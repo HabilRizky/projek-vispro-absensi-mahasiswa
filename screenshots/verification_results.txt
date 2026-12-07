@@ -1,9 +1,9 @@
-[PASS] Inisialisasi Database (SQL Server LocalDB)
+[PASS] Inisialisasi Database (Supabase PostgreSQL Online)
 [PASS] Autentikasi Login & Daftar Akun Mahasiswa (Users + Auto Mahasiswa)
 [PASS] CRUD Mahasiswa + Anti-Duplikat NIM + Filter Prodi + Proteksi FK
 [PASS] CRUD Mata Kuliah + Anti-Duplikat Kode MK + Filter Semester + Proteksi FK
 [PASS] CRUD Absensi + INNER JOIN + Anti-Duplikat Harian + Filter MK/Status/Tanggal
-[PASS] Dashboard Ringkasan & Analitik (Mhs=8, MK=5, Jadwal=5, Hadir=16/26 = 61,5%, PeringatanUAS=4)
+[PASS] Dashboard Ringkasan & Analitik (Mhs=6, MK=5, Jadwal=5, Hadir=5/8 = 62,5%, PeringatanUAS=3)
 [PASS] CRUD Jadwal Kuliah + Deteksi Bentrok Ruangan Otomatis
 [PASS] Absensi Massal (UpsertBulk) + Rekap Kelayakan UAS & Analitik Per MK
 [PASS] Manajemen Pengguna + Ganti Password + Audit Log
